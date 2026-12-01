@@ -767,7 +767,7 @@ function addLegendToPage(groups){
 
 <body>
     <main>
-        <a class="back-link" href="../index.html">← Back to StemChem</a>
+        <a class="back-link" href="../index.html#games">← Back to StemChem</a>
         <h1>Chemistry Crossword</h1>
         <div class="theme-options" role="group" aria-label="Color theme">
             <button class="theme-option" type="button" data-theme-choice="light" aria-pressed="false">Light</button>
@@ -786,10 +786,12 @@ function addLegendToPage(groups){
             <p id="status" aria-live="polite" role="status"></p>
             <div id="crossword"></div>
             <div id="mobileKeyboard" class="mobile-keyboard" aria-label="Crossword letter keyboard"></div>
-            <p id="hintCountDisplay" aria-live="polite" style="margin: 0.5rem 0; font-size: 0.9rem; color: #666;">Hints used: 0 (-5 XP each)</p>
-            <button id="revealLetterButton" type="button">Reveal Letter (0 used)</button>
-            <button id="checkAnswers" type="button">Check answers</button>
-            <p id="offsiteNotice" aria-live="polite" style="margin: 0.5rem 0; color: #d32f2f; font-size: 0.9rem;" hidden></p>
+            <p id="hintCountDisplay" class="hint-count-display" aria-live="polite">Hints used: 0 (-5 XP each)</p>
+            <div class="crossword-actions">
+                <button id="revealLetterButton" type="button">Reveal Letter (0 used)</button>
+                <button id="checkAnswers" type="button">Check answers</button>
+            </div>
+            <p id="offsiteNotice" class="offsite-notice" aria-live="polite" hidden></p>
             <p id="answerFeedback" aria-live="polite"></p>
             <section id="clueNavigator" aria-label="Current crossword clue">
                 <button id="previousClue" class="clue-arrow" type="button" aria-label="Previous clue">&larr;</button>

@@ -74,6 +74,54 @@ main {
     outline-offset: 2px;
 }
 
+.crossword-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.hint-count-display {
+    margin: 10px 0 4px;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.offsite-notice {
+    margin: 8px 0 0;
+    color: #c94a3f;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+#revealLetterButton {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--teal);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#revealLetterButton:hover:not(:disabled) {
+    border-color: var(--teal);
+    background: var(--surface-soft);
+}
+
+#revealLetterButton:focus-visible {
+    outline: 3px solid rgba(25, 122, 114, 0.3);
+    outline-offset: 2px;
+}
+
+#revealLetterButton:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
 #checkAnswers {
     min-height: 40px;
     padding: 0 16px;
