@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="style.css?v=20261115">
     <link rel="stylesheet" href="secure-app.css">
     <link rel="stylesheet" href="chem-design.css">
-    <link rel="stylesheet" href="lessons/learning.css?v=20261116">
+    <link rel="stylesheet" href="lessons/learning.css?v=20261117">
     <link rel="icon" type="image/png" href="icons/STEMCHEM LOGO.png">
 </head>
 <body>
@@ -262,12 +262,16 @@
                 </section>
 
                 <section class="app-page" id="page-lessons" aria-labelledby="lessonsTitle" hidden>
-                    <div class="section-heading page-heading"><div><h1 id="lessonsTitle">Chemistry learning path</h1><p class="subheading">Build understanding one idea at a time, then check what you can do.</p></div></div>
+                    <div class="section-heading page-heading"><div><h1 id="lessonsTitle">Chemistry learning path</h1><p class="subheading">Follow each topic through five connected stages, from the first idea to mastery.</p></div></div>
+                    <div class="curriculum-course-progress">
+                        <div class="progress-label"><span>Course progress</span><strong id="curriculumProgressLabel">0 of 12 lessons complete</strong></div>
+                        <div class="progress-track" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"><span id="curriculumProgressBar" style="width: 0%"></span></div>
+                    </div>
                     <div class="curriculum-list" id="curriculumList" aria-live="polite"></div>
                 </section>
 
                 <section class="app-page learning-page" id="page-lesson" aria-labelledby="lessonTitle" hidden>
-                    <button class="lesson-back-link" id="lessonBackButton" type="button">← Learning path</button>
+                    <button class="lesson-back-link" id="lessonBackButton" type="button">← Topic path</button>
                     <header class="lesson-header">
                         <div>
                             <p class="eyebrow" id="lessonTopicLabel">TOPIC 1</p>
@@ -275,18 +279,18 @@
                             <p id="lessonIntro" class="lesson-intro"></p>
                         </div>
                         <div class="lesson-progress-summary">
-                            <span id="lessonProgressLabel">0 of 3 sections complete</span>
-                            <div class="progress-track" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="lessonProgressTrack"><span id="lessonProgressBar"></span></div>
+                            <span id="lessonProgressLabel">0 of 5 stages complete</span>
+                            <div class="progress-track" role="progressbar" aria-label="Topic stage progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="lessonProgressTrack"><span id="lessonProgressBar"></span></div>
                         </div>
                     </header>
                     <div class="lesson-layout">
-                        <nav class="lesson-section-nav" aria-label="Lesson sections" id="lessonSectionNav"></nav>
+                        <nav class="lesson-section-nav" aria-label="Topic learning stages" id="lessonSectionNav"></nav>
                         <article class="lesson-reading" id="lessonReading" aria-live="polite"></article>
                     </div>
                     <footer class="lesson-navigation">
-                        <button class="secondary-button" id="previousLessonSection" type="button">← Previous</button>
+                        <button class="secondary-button" id="previousLessonSection" type="button">← Previous stage</button>
                         <span id="lessonNavigationStatus" aria-live="polite"></span>
-                        <button class="primary-button" id="nextLessonSection" type="button">Next section →</button>
+                        <button class="primary-button" id="nextLessonSection" type="button">Continue →</button>
                     </footer>
                 </section>
 
@@ -565,9 +569,9 @@
     <script src="wordbank/index.js?v=20261115"></script>
     <script src="dictionary-extra.js"></script>
     <script src="lessons/curriculum.js"></script>
-    <script src="lessons/learning-ui.js?v=20261116"></script>
+    <script src="lessons/learning-ui.js?v=20261117"></script>
     <script src="app-audio.js"></script>
     <script src="secure-app.js?v=20261114"></script>
-    <script src="script.js?v=20261115"></script>
+    <script src="script.js?v=20261117"></script>
 </body>
 </html>

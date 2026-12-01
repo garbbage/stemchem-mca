@@ -1317,7 +1317,9 @@ soundEffectsToggle.addEventListener("change", () => {
 });
 
 function showAppPage(pageName) {
-    const lessonSlug = pageName.startsWith("lesson/") ? pageName.slice("lesson/".length) : null;
+    const lessonRoute = /^lesson\/([a-z0-9-]+)(?:\/([0-4]))?$/.exec(pageName);
+    const lessonSlug = lessonRoute?.[1] || null;
+    const lessonStage = lessonRoute?.[2] === undefined ? undefined : Number(lessonRoute[2]);
     const validPages = ["home", "lessons", "games", "leaderboard", "dictionary", "profile", "notice-board", "lesson"];
     if (pageName === "admin" && currentProfile?.role === "admin") {
         validPages.push("admin");
@@ -1352,7 +1354,7 @@ function showAppPage(pageName) {
         updateScreenTimeDisplay();
     }
     if (selectedPage === "lesson" && lessonSlug) {
-        window.ChemLearning.openTopic(lessonSlug);
+        window.ChemLearning.openTopic(lessonSlug, lessonStage);
     }
     if (selectedPage === "dictionary") {
         dictionaryLessons = getDictionaryLessons();
