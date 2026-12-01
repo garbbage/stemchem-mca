@@ -1,7 +1,15 @@
 (function () {
     const lessons = window.CHEM_LESSONS;
+    const stages = [
+        { title: "Introduction", detail: "See the big idea and learning goals." },
+        { title: "Basic Knowledge", detail: "Recall the core chemistry concepts." },
+        { title: "Understanding", detail: "Connect ideas and explain why they matter." },
+        { title: "Application", detail: "Use the ideas in a worked example and new situation." },
+        { title: "Mastery Check", detail: "Bring the topic together in a short assessment." }
+    ];
     let activeLesson = null;
-    let activeSection = 0;
+    let activeStage = 0;
+    let expandedTopicSlug = null;
     let progress = {};
     let completedTopicNames = [];
     let integration = null;
@@ -75,8 +83,8 @@
         return path.reduce((value, key) => value && value[key], source) || [];
     }
 
-    function completedSections(lesson = activeLesson) {
-        return lesson ? listAt(["completed_sections", lesson.slug]).map(Number) : [];
+    function completedStages(lesson = activeLesson) {
+        return lesson ? listAt(["completed_stages", lesson.slug]).map(Number) : [];
     }
 
     function completedLessons() {
@@ -111,6 +119,39 @@
     function setProgress(value, topics = completedTopicNames) {
         progress = value && typeof value === "object" ? value : {};
         completedTopicNames = Array.isArray(topics) ? topics : [];
+        const hasSavedStageState = Boolean(
+            progress.completed_stages && typeof progress.completed_stages === "object"
+        );
+        const savedStages = hasSavedStageState
+            ? progress.completed_stages
+            : {};
+        progress.completed_stages = {};
+        lessons.forEach((lesson) => {
+            const stageSet = new Set(
+                (Array.isArray(savedStages[lesson.slug]) ? savedStages[lesson.slug] : [])
+                    .map(Number)
+                    .filter((index) => Number.isInteger(index) && index >= 0 && index < stages.length)
+            );
+            const oldSections = new Set(
+                listAt(["completed_sections", lesson.slug]).map(Number)
+            );
+            if (!hasSavedStageState && oldSections.size) {
+                stageSet.add(0);
+                oldSections.forEach((sectionIndex) => {
+                    if (Number.isInteger(sectionIndex) && sectionIndex >= 0 && sectionIndex < lesson.sections.length) {
+                        stageSet.add(sectionIndex + 1);
+                    }
+                });
+            }
+            if (completedLessons().includes(lesson.slug)) {
+                [0, 1, 2, 3].forEach((index) => stageSet.add(index));
+            }
+            const result = challengeFor(lesson);
+            if (result?.passed) {
+                [0, 1, 2, 3, 4].forEach((index) => stageSet.add(index));
+            }
+            progress.completed_stages[lesson.slug] = [...stageSet].sort((a, b) => a - b);
+        });
         renderCurriculum();
         if (activeLesson) {
             updateLessonProgress();
@@ -124,57 +165,120 @@
             .every((previous) => completedTopicNames.includes(previous.topic));
     }
 
+    function stageIsAvailable(lesson, index) {
+        const done = new Set(completedStages(lesson));
+        if (!topicIsUnlocked(lesson)) {
+            return false;
+        }
+        if (done.has(index)) {
+            return true;
+        }
+        if (index > 0 && !done.has(index - 1)) {
+            return false;
+        }
+        return index !== 4 || completedLessons().includes(lesson.slug);
+    }
+
+    function stageStatus(lesson, index, done = new Set(completedStages(lesson))) {
+        if (index === 4 && challengeFor(lesson)?.mastered) {
+            return "mastered";
+        }
+        if (done.has(index)) {
+            return "completed";
+        }
+        return stageIsAvailable(lesson, index) ? "available" : "locked";
+    }
+
     function renderCurriculum() {
         const list = document.getElementById("curriculumList");
         if (!list) {
             return;
         }
         list.replaceChildren();
+        if (!expandedTopicSlug) {
+            expandedTopicSlug = (lessons.find((lesson) => topicIsUnlocked(lesson) &&
+                !completedTopicNames.includes(lesson.topic)) || lessons[0]).slug;
+        }
+        const progressLabel = document.getElementById("curriculumProgressLabel");
+        const progressBar = document.getElementById("curriculumProgressBar");
+        if (progressLabel && progressBar) {
+            const completedCount = lessons.filter((lesson) =>
+                completedLessons().includes(lesson.slug)
+            ).length;
+            progressLabel.textContent = `${completedCount} of ${lessons.length} lessons complete`;
+            progressBar.style.width = `${Math.round(completedCount / lessons.length * 100)}%`;
+            progressBar.parentElement.setAttribute("aria-valuenow", String(completedCount));
+        }
+
         lessons.forEach((lesson, index) => {
             const isUnlocked = topicIsUnlocked(lesson);
-            const isComplete = completedLessons().includes(lesson.slug);
             const challenge = challengeFor(lesson);
-            const mastery = challenge && challenge.mastered
-                ? "Mastered"
-                : challenge && challenge.passed
-                    ? "Completed"
-                    : completedSections(lesson).length
-                        ? "In progress"
-                        : "Not started";
-            const article = make("article", `curriculum-unit unit-unlocked${isComplete ? " unit-completed" : ""}`);
+            const done = new Set(completedStages(lesson));
+            const isMastered = Boolean(challenge?.mastered);
+            const isComplete = completedTopicNames.includes(lesson.topic);
+            const isExpanded = expandedTopicSlug === lesson.slug;
+            const article = make("article", `curriculum-unit${isUnlocked ? " unit-unlocked" : " unit-locked"}${isComplete ? " unit-completed" : ""}${isMastered ? " unit-mastered" : ""}${isExpanded ? " unit-expanded" : ""}`);
             const number = make("div", "curriculum-number", String(index + 1).padStart(2, "0"));
             const icon = make("div", "curriculum-icon", lesson.icon);
             icon.setAttribute("aria-hidden", "true");
-            const statusIcon = document.createElement("img");
-            statusIcon.className = "curriculum-status-icon";
-            statusIcon.src = isUnlocked ? "icons/Unlock.png" : "icons/Lock.png";
-            statusIcon.alt = "";
-            icon.append(statusIcon);
             const copy = make("div", "curriculum-copy");
-            const label = make("span", "unit-label", !isUnlocked ? "LOCKED" : isComplete ? "LESSON COMPLETED" : mastery.toUpperCase());
+            const label = make("span", "unit-label", !isUnlocked ? "LOCKED" : isMastered ? "TOPIC MASTERED" : isComplete ? "TOPIC COMPLETE" : done.size ? "IN PROGRESS" : "READY TO START");
             const title = make("h3", "", lesson.topic === "IMF" ? "Intermolecular Forces" : lesson.topic);
             const description = make("p", "", lesson.description);
-            const masteryLabel = make("small", "lesson-mastery", `Mastery · ${mastery}`);
-            masteryLabel.dataset.mastery = mastery.toLowerCase().replace(" ", "-");
-            copy.append(label, title, description, masteryLabel);
+            const toggle = make("button", "curriculum-unit-toggle");
+            toggle.type = "button";
+            toggle.setAttribute("aria-expanded", String(isExpanded));
+            toggle.setAttribute("aria-label", `${isExpanded ? "Hide" : "Show"} ${lesson.topic} stages`);
+            toggle.addEventListener("click", () => {
+                expandedTopicSlug = isExpanded ? null : lesson.slug;
+                renderCurriculum();
+            });
+            toggle.append(number, icon, copy, make("span", "curriculum-expand-icon", isExpanded ? "−" : "+"));
 
-            const actions = make("div", "curriculum-actions");
-            const open = make("button", "unit-challenge-button", isUnlocked ? (isComplete ? "Review lesson" : "Start lesson") : "Locked");
-            open.type = "button";
-            open.disabled = !isUnlocked;
-            open.setAttribute("aria-label", isUnlocked ? `${isComplete ? "Review" : "Start"} ${lesson.topic} lesson` : `Locked: ${lesson.topic}`);
-            open.addEventListener("click", () => integration.navigate(`lesson/${lesson.slug}`));
-            actions.append(open);
+            const stageCount = done.size;
+            const progress = make("div", "topic-progress");
+            progress.setAttribute("role", "progressbar");
+            progress.setAttribute("aria-label", `${lesson.topic} stage progress`);
+            progress.setAttribute("aria-valuemin", "0");
+            progress.setAttribute("aria-valuemax", String(stages.length));
+            progress.setAttribute("aria-valuenow", String(stageCount));
+            const progressTrack = make("span", "topic-progress-track");
+            const progressFill = make("span", "topic-progress-fill");
+            progressFill.style.width = `${Math.round(stageCount / stages.length * 100)}%`;
+            progressTrack.append(progressFill);
+            progress.append(progressTrack, make("span", "topic-progress-label", `${stageCount} of ${stages.length} stages`));
+            article.append(toggle, progress);
 
-            if (isUnlocked) {
-                const words = make("button", "secondary-button study-words-button", "Study terms");
-                words.type = "button";
-                words.addEventListener("click", () => integration.openWords(lesson.topic));
-                actions.append(words);
-            }
-            article.append(number, icon, copy, actions);
-            if (!isUnlocked) {
-                article.classList.add("unit-locked");
+            if (isExpanded) {
+                const path = make("ol", "stage-path");
+                path.setAttribute("aria-label", `${lesson.topic} learning stages`);
+                stages.forEach((stage, stageIndex) => {
+                    const status = stageStatus(lesson, stageIndex, done);
+                    const item = make("li", `stage-path-item stage-${status}`);
+                    const node = make("button", "stage-node", "");
+                    node.type = "button";
+                    node.disabled = !stageIsAvailable(lesson, stageIndex);
+                    node.setAttribute("aria-label", `${stage.title}: ${status}. ${stage.detail}`);
+                    node.addEventListener("click", () =>
+                        integration.navigate(`lesson/${lesson.slug}/${stageIndex}`)
+                    );
+                    const marker = make("span", "stage-node-marker",
+                        status === "mastered" ? "★" :
+                        status === "completed" ? "✓" :
+                        status === "locked" ? "🔒" : String(stageIndex + 1)
+                    );
+                    const stageCopy = make("span", "stage-node-copy");
+                    stageCopy.append(make("strong", "", stage.title), make("small", "", stage.detail));
+                    const stageState = make("span", "stage-node-state",
+                        status === "mastered" ? "Mastered" :
+                        status === "completed" ? "Completed · Review" :
+                        status === "available" ? "Available" : "Locked"
+                    );
+                    node.append(marker, stageCopy, stageState);
+                    item.append(node);
+                    path.append(item);
+                });
+                article.append(path);
             }
             list.append(article);
         });
@@ -183,17 +287,24 @@
     function renderSectionNavigation() {
         const nav = document.getElementById("lessonSectionNav");
         nav.replaceChildren();
-        activeLesson.sections.forEach((section, index) => {
-            const button = make("button", "lesson-section-link", "");
+        stages.forEach((stage, index) => {
+            const status = stageStatus(activeLesson, index);
+            const button = make("button", `lesson-section-link stage-link stage-${status}`, "");
             button.type = "button";
-            button.setAttribute("aria-current", index === activeSection ? "step" : "false");
-            if (completedSections().includes(index)) {
+            button.disabled = !stageIsAvailable(activeLesson, index);
+            button.setAttribute("aria-current", index === activeStage ? "step" : "false");
+            if (status === "completed" || status === "mastered") {
                 button.classList.add("section-done");
             }
-            const marker = make("span", "lesson-section-marker", completedSections().includes(index) ? "✓" : String(index + 1));
-            const title = make("span", "", section.title);
-            button.append(marker, title);
-            button.addEventListener("click", () => goToSection(index));
+            const marker = make("span", "lesson-section-marker",
+                status === "mastered" ? "★" :
+                status === "completed" ? "✓" :
+                status === "locked" ? "🔒" : String(index + 1)
+            );
+            const copy = make("span", "lesson-stage-copy");
+            copy.append(make("strong", "", stage.title), make("small", "", status === "completed" ? "Review" : status));
+            button.append(marker, copy);
+            button.addEventListener("click", () => goToStage(index));
             nav.append(button);
         });
     }
@@ -202,9 +313,18 @@
         paragraphs.forEach((text) => container.append(make("p", "", text)));
     }
 
+    function shuffle(values) {
+        const result = values.slice();
+        for (let index = result.length - 1; index > 0; index -= 1) {
+            const swap = Math.floor(Math.random() * (index + 1));
+            [result[index], result[swap]] = [result[swap], result[index]];
+        }
+        return result;
+    }
+
     function createAnswerList(item, onChoose) {
         const list = make("div", "lesson-answer-list");
-        item.choices.forEach((choice) => {
+        shuffle(item.choices).forEach((choice) => {
             const button = make("button", "lesson-answer-option", choice.label);
             button.type = "button";
             button.dataset.answer = choice.value;
@@ -216,11 +336,13 @@
 
     function renderInteractiveQuestion(container, item, kind, sectionIndex) {
         const wrapper = make("section", `lesson-interaction lesson-${kind}`);
-        const heading = make("h3", "", kind === "check" ? "Quick check" : "Practice it");
+        const heading = make("h3", "", kind === "check" ? "Knowledge check" : "Application practice");
         const prompt = make("p", "lesson-question", item.prompt);
         const feedback = make("p", "lesson-feedback", "");
         feedback.setAttribute("aria-live", "polite");
         wrapper.append(heading, prompt);
+        const keyIdea = activeLesson.sections[sectionIndex].principle;
+        let incorrectAttempts = 0;
 
         if (kind === "practice") {
             const hintButton = make("button", "secondary-button lesson-hint-button", "Show hint");
@@ -243,10 +365,13 @@
             const buttons = Array.from(answers.querySelectorAll("button"));
             const isCorrect = choice.value === item.answer;
             if (!isCorrect) {
+                incorrectAttempts += 1;
                 button.dataset.failed = "true";
                 button.setAttribute("aria-disabled", "true");
                 button.classList.add("is-incorrect");
-                feedback.textContent = `Not quite. ${item.explanation}`;
+                feedback.textContent = incorrectAttempts > 1
+                    ? `Not quite. ${item.explanation} Review the key idea: ${keyIdea}`
+                    : `Not quite. ${item.explanation} Try another option.`;
                 feedback.classList.remove("is-correct");
                 feedback.classList.add("is-incorrect");
                 return;
@@ -261,6 +386,7 @@
                 const result = await save("section", {
                     topic: activeLesson.slug,
                     sectionIndex,
+                    stageIndex: sectionIndex + 1,
                     answer: choice.value
                 });
                 savingAnswer = false;
@@ -288,6 +414,7 @@
                     const result = await sendRequest("practice", {
                         topic: activeLesson.slug,
                         sectionIndex,
+                        stageIndex: sectionIndex + 1,
                         answer: choice.value
                     });
                     if (result.progress) {
@@ -369,27 +496,41 @@
             challenge.append(make("p", "lesson-challenge-result", `Best score: ${savedResult.score} of ${savedResult.total}. ${savedResult.mastered ? "Topic mastered." : savedResult.passed ? "Topic completed." : "Try again to improve your understanding."}`));
         }
 
-        const fieldsets = [];
-        activeLesson.challenge.forEach((item, index) => {
+        const questions = shuffle(activeLesson.challenge.map((item, sourceIndex) => ({ item, sourceIndex })));
+        const questionViews = [];
+        questions.forEach(({ item, sourceIndex }, index) => {
             const fieldset = make("fieldset", "lesson-challenge-question");
             const legend = make("legend", "", `${index + 1}. ${item.prompt}`);
             fieldset.append(legend);
+            const answerFeedback = make("p", "lesson-feedback", "");
+            answerFeedback.setAttribute("aria-live", "polite");
             const answers = createAnswerList(item, (button, choice) => {
                 fieldset.querySelectorAll("button").forEach((option) => {
                     option.classList.remove("is-selected", "is-correct", "is-incorrect");
                     option.setAttribute("aria-pressed", "false");
                 });
                 button.setAttribute("aria-pressed", "true");
-                button.classList.add("is-selected");
-                challengeAnswers[item.id || `q${index + 1}`] = choice.value;
+                button.classList.add(choice.value === item.answer ? "is-correct" : "is-incorrect");
+                answerFeedback.classList.toggle("is-correct", choice.value === item.answer);
+                answerFeedback.classList.toggle("is-incorrect", choice.value !== item.answer);
+                answerFeedback.textContent = `${choice.value === item.answer ? "Correct." : "Not quite."} ${item.explanation}`;
+                challengeAnswers[`q${sourceIndex + 1}`] = choice.value;
             });
-            fieldset.append(answers);
-            fieldsets.push(fieldset);
+            fieldset.append(answers, answerFeedback);
+            questionViews.push({ fieldset, item, sourceIndex });
             challenge.append(fieldset);
         });
 
         const submit = make("button", "primary-button lesson-challenge-submit", "Check challenge");
         submit.type = "button";
+        const retry = make("button", "secondary-button lesson-challenge-submit", "Try with a new question order");
+        retry.type = "button";
+        retry.hidden = true;
+        retry.addEventListener("click", () => {
+            challengeAnswers = {};
+            container.replaceChildren();
+            renderChallenge(container);
+        });
         const feedback = make("p", "lesson-challenge-result", "");
         feedback.setAttribute("aria-live", "polite");
         submit.addEventListener("click", async () => {
@@ -406,39 +547,28 @@
                     answers: challengeAnswers
                 });
                 const returnedScore = Number(result.score) || 0;
-                activeLesson.challenge.forEach((item, index) => {
-                    const fieldset = fieldsets[index];
+                questionViews.forEach(({ fieldset, item }) => {
                     fieldset.querySelectorAll("button").forEach((button) => {
                         button.disabled = true;
-                        button.classList.remove("is-selected");
                         if (button.dataset.answer === item.answer) {
                             button.classList.add("is-correct");
                         } else if (button.getAttribute("aria-pressed") === "true") {
                             button.classList.add("is-incorrect");
                         }
                     });
-                    fieldset.append(make("p", "lesson-feedback", item.explanation));
                 });
-                feedback.textContent = `You scored ${returnedScore} of ${activeLesson.challenge.length}. ${result.passed ? "Topic complete — the next topic is available." : "Review the sections and try again."}`;
+                feedback.textContent = `You scored ${returnedScore} of ${activeLesson.challenge.length}. ${
+                    result.mastered ? "Topic mastered." :
+                    result.passed ? "Topic complete — the next topic is available. Try again for 3/3 mastery." :
+                    "Review the explanations, then try a new question order."
+                }`;
                 if (result.progress) {
                     integration.onProgress(result.progress);
                 }
-                if (!result.passed) {
-                    challengeAnswers = {};
-                    fieldsets.forEach((fieldset) => {
-                        fieldset.querySelectorAll("button").forEach((button) => {
-                            button.disabled = false;
-                            button.classList.remove("is-selected", "is-correct", "is-incorrect");
-                            button.setAttribute("aria-pressed", "false");
-                        });
-                        const explanation = fieldset.querySelector(".lesson-feedback");
-                        if (explanation) {
-                            explanation.remove();
-                        }
-                    });
-                    submit.disabled = false;
-                    submit.textContent = "Try challenge again";
-                    return;
+                submit.hidden = true;
+                if (!result.mastered) {
+                    retry.textContent = result.passed ? "Try for mastery" : "Try with a new question order";
+                    retry.hidden = false;
                 }
             } catch (error) {
                 feedback.textContent = error.message;
@@ -446,9 +576,8 @@
                 submit.textContent = "Try challenge again";
                 return;
             }
-            submit.hidden = true;
         });
-        challenge.append(submit, feedback);
+        challenge.append(submit, retry, feedback);
         container.append(challenge);
     }
 
@@ -457,84 +586,106 @@
             return;
         }
         const idx = lessons.indexOf(activeLesson);
-        const section = activeLesson.sections[activeSection];
-        document.getElementById("lessonTopicLabel").textContent = `TOPIC ${idx + 1} · ${activeLesson.topic.toUpperCase()}`;
+        const sectionIndex = activeStage - 1;
+        const section = activeLesson.sections[sectionIndex];
+        document.getElementById("lessonTopicLabel").textContent =
+            `TOPIC ${idx + 1} · STAGE ${activeStage + 1} OF ${stages.length}`;
         document.getElementById("lessonTitle").textContent = activeLesson.topic === "IMF"
             ? "Intermolecular Forces"
             : activeLesson.topic;
-        document.getElementById("lessonIntro").textContent = activeLesson.why;
-        updateLessonProgress();
+        document.getElementById("lessonIntro").textContent = stages[activeStage].detail;
 
         const reading = document.getElementById("lessonReading");
         reading.replaceChildren();
-        if (activeSection === 0) {
+        if (activeStage === 0) {
+            reading.append(
+                make("h2", "", `Why study ${activeLesson.topic === "IMF" ? "intermolecular forces" : activeLesson.topic}?`),
+                make("p", "", activeLesson.why)
+            );
             const objectives = make("section", "lesson-objectives");
-            objectives.append(make("h2", "", "What you’ll learn"));
+            objectives.append(make("h2", "", "Your learning targets"));
             const items = document.createElement("ul");
             activeLesson.objectives.forEach((objective) => items.append(make("li", "", objective)));
             objectives.append(items);
             reading.append(objectives, renderDiagram(activeLesson));
+            reading.append(make("aside", "lesson-principle",
+                "Each stage builds on the last. Complete its activities to unlock the next node; finished stages stay open for review."
+            ));
+        } else if (activeStage >= 1 && activeStage <= 3) {
+            reading.append(
+                make("h2", "", stages[activeStage].title),
+                make("h3", "", section.title)
+            );
+            addParagraphs(reading, section.reading);
+            const principle = make("aside", "lesson-principle");
+            principle.append(make("strong", "", "Key idea"), make("span", "", section.principle));
+            reading.append(principle, renderExample(section.example));
+            const activities = shuffle([
+                { item: section.check, kind: "check" },
+                { item: section.practice, kind: "practice" }
+            ]);
+            activities.forEach((activity) =>
+                renderInteractiveQuestion(reading, activity.item, activity.kind, sectionIndex)
+            );
+        } else {
+            reading.append(make("h2", "", stages[activeStage].title));
+            renderChallenge(reading);
         }
-        reading.append(make("h2", "", section.title));
-        addParagraphs(reading, section.reading);
-        const principle = make("aside", "lesson-principle");
-        principle.append(make("strong", "", "Key idea"), make("span", "", section.principle));
-        reading.append(principle, renderExample(section.example));
-        renderInteractiveQuestion(reading, section.check, "check", activeSection);
-        renderInteractiveQuestion(reading, section.practice, "practice", activeSection);
-
-        const lessonCompleted = completedLessons().includes(activeLesson.slug);
-        if (activeSection === activeLesson.sections.length - 1) {
-            if (lessonCompleted) {
-                renderChallenge(reading);
-            } else {
-                reading.append(make("p", "lesson-feedback", "Complete the lesson to open its final challenge. Use the button below after answering all three quick checks."));
-            }
-        } else if (lessonCompleted) {
-            const completed = make("p", "lesson-feedback is-correct", "Lesson completed. Continue reviewing or move on to the topic challenge.");
-            reading.append(completed);
-        }
-
+        updateLessonProgress();
     }
 
     function updateLessonProgress() {
         if (!activeLesson) {
             return;
         }
-        const done = completedSections();
-        document.getElementById("lessonProgressLabel").textContent = `${done.length} of ${activeLesson.sections.length} sections complete`;
-        const progressValue = Math.round(done.length / activeLesson.sections.length * 100);
+        const done = new Set(completedStages());
+        document.getElementById("lessonProgressLabel").textContent = `${done.size} of ${stages.length} stages complete`;
+        const progressValue = Math.round(done.size / stages.length * 100);
         document.getElementById("lessonProgressBar").style.width = `${progressValue}%`;
-        document.getElementById("lessonProgressTrack").setAttribute("aria-valuenow", String(progressValue));
+        document.getElementById("lessonProgressTrack").setAttribute("aria-valuenow", String(done.size));
         renderSectionNavigation();
-        document.getElementById("previousLessonSection").disabled = activeSection === 0;
-        const completed = completedLessons().includes(activeLesson.slug);
+        document.getElementById("previousLessonSection").disabled = activeStage === 0;
         const nextButton = document.getElementById("nextLessonSection");
-        const canComplete = done.length === activeLesson.sections.length;
-        nextButton.textContent = activeSection === activeLesson.sections.length - 1
-            ? completed ? "Lesson completed ✓" : "Mark lesson complete"
-            : "Next section →";
-        nextButton.disabled = activeSection === activeLesson.sections.length - 1 && (completed || !canComplete);
-        document.getElementById("lessonNavigationStatus").textContent = done.includes(activeSection)
-            ? "Section complete"
-            : "Answer the quick check to record this section.";
+        const stageComplete = done.has(activeStage);
+        if (activeStage === 0) {
+            nextButton.textContent = stageComplete ? "Continue to Basic Knowledge →" : "Start Basic Knowledge →";
+            nextButton.disabled = false;
+        } else if (activeStage === 4) {
+            nextButton.textContent = "Return to learning path";
+            nextButton.disabled = false;
+        } else {
+            nextButton.textContent = stageComplete
+                ? activeStage === 3 && !completedLessons().includes(activeLesson.slug)
+                    ? "Complete lesson & open Mastery Check →"
+                    : `Continue to ${stages[activeStage + 1].title} →`
+                : "Finish both activities to continue";
+            nextButton.disabled = !stageComplete;
+        }
+        document.getElementById("lessonNavigationStatus").textContent = stageComplete
+            ? "Stage complete · revisit any finished node to review."
+            : activeStage === 0
+                ? "Review the overview, then continue to the first skill."
+                : activeStage === 4
+                    ? "Aim for at least 2 of 3 to clear the topic; 3 of 3 earns mastery."
+                    : "Complete both activities to save this stage and unlock the next one.";
     }
 
-    async function goToSection(index) {
-        if (!activeLesson || index < 0 || index >= activeLesson.sections.length) {
+    function goToStage(index) {
+        if (!activeLesson || index < 0 || index >= stages.length) {
             return;
         }
-        activeSection = index;
-        challengeAnswers = {};
-        renderLesson();
-        await save("position", { topic: activeLesson.slug, sectionIndex: activeSection });
+        if (!stageIsAvailable(activeLesson, index)) {
+            integration.onToast("Complete the previous stage to unlock this node.");
+            return;
+        }
+        integration.navigate(`lesson/${activeLesson.slug}/${index}`);
         document.getElementById("lessonReading").scrollIntoView({
             block: "start",
             behavior: "smooth"
         });
     }
 
-    async function openTopic(slug) {
+    async function openTopic(slug, requestedStage) {
         activeLesson = lessons.find((lesson) => lesson.slug === slug) || null;
         if (!activeLesson) {
             integration.onToast("That Chemistry lesson could not be found.");
@@ -546,54 +697,75 @@
             integration.navigate("lessons");
             return;
         }
-        const resumeTopic = progress.current_topic === activeLesson.slug;
-        const savedSection = Math.min(Number(progress.current_section) || 0, activeLesson.sections.length - 1);
-        const doneSections = completedSections(activeLesson);
-        const sectionIsComplete = doneSections.includes(savedSection);
-        const firstIncomplete = activeLesson.sections.findIndex((_, index) => !doneSections.includes(index));
-        activeSection = resumeTopic
-            ? sectionIsComplete && savedSection < activeLesson.sections.length - 1
-                ? savedSection + 1
-                : savedSection
-            : firstIncomplete === -1
-                ? activeLesson.sections.length - 1
-                : firstIncomplete;
+        const done = new Set(completedStages(activeLesson));
+        const firstIncomplete = stages.findIndex((_, index) => !done.has(index));
+        const fallbackStage = firstIncomplete === -1 ? 4 :
+            firstIncomplete === 4 && !completedLessons().includes(activeLesson.slug) ? 3 : firstIncomplete;
+        const requested = Number(requestedStage);
+        const saved = progress.current_topic === activeLesson.slug
+            ? Number(progress.current_stage)
+            : NaN;
+        activeStage = requestedStage !== undefined && requestedStage !== null &&
+            Number.isInteger(requested) && stageIsAvailable(activeLesson, requested)
+            ? requested
+            : Number.isInteger(saved) && stageIsAvailable(activeLesson, saved)
+                ? saved
+                : fallbackStage;
         challengeAnswers = {};
         renderLesson();
-        await save("position", { topic: activeLesson.slug, sectionIndex: activeSection });
+        await save("position", { topic: activeLesson.slug, stageIndex: activeStage });
     }
 
     async function next() {
         if (completingLesson) {
             return;
         }
-        if (activeSection < activeLesson.sections.length - 1) {
-            await goToSection(activeSection + 1);
+        if (activeStage === 4) {
+            integration.navigate("lessons");
             return;
         }
-        completingLesson = true;
-        const nextButton = document.getElementById("nextLessonSection");
-        nextButton.disabled = true;
-        nextButton.textContent = "Saving lesson…";
-        try {
-            const result = await save("complete_lesson", { topic: activeLesson.slug });
-            if (result && result.completed && result.progress) {
-                if (integration.onLessonComplete) {
-                    integration.onLessonComplete();
-                }
-                integration.onToast("Lesson completed and saved. Returning to the learning path.");
-                integration.navigate("lessons");
-            } else {
-                updateLessonProgress();
+        if (activeStage === 0) {
+            const result = await save("complete_stage", {
+                topic: activeLesson.slug,
+                stageIndex: 0
+            });
+            if (result?.completed) {
+                await goToStage(1);
             }
-        } finally {
-            completingLesson = false;
+            return;
         }
+        if (!completedStages().includes(activeStage)) {
+            return;
+        }
+        if (activeStage === 3 && !completedLessons().includes(activeLesson.slug)) {
+            completingLesson = true;
+            const nextButton = document.getElementById("nextLessonSection");
+            nextButton.disabled = true;
+            nextButton.textContent = "Saving lesson…";
+            try {
+                const result = await save("complete_lesson", { topic: activeLesson.slug });
+                if (!result?.completed) {
+                    updateLessonProgress();
+                    return;
+                }
+                if (result.firstCompletion) {
+                    if (integration.onLessonComplete) {
+                        integration.onLessonComplete();
+                    }
+                    integration.onToast(
+                        `Lesson complete! Game multiplier: ${Number(result.game_xp_multiplier).toFixed(1)}×.`
+                    );
+                }
+            } finally {
+                completingLesson = false;
+            }
+        }
+        await goToStage(activeStage + 1);
     }
 
     function previous() {
-        if (activeSection > 0) {
-            goToSection(activeSection - 1);
+        if (activeStage > 0) {
+            goToStage(activeStage - 1);
         }
     }
 
