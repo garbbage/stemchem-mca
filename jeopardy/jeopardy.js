@@ -546,11 +546,13 @@
         const roundTitle = document.getElementById("roundTitle");
         if (stateNow.start_at && Date.parse(stateNow.start_at) > Date.now()) {
             roundTitle.textContent = `Broadcast starts in ${Math.ceil((Date.parse(stateNow.start_at) - Date.now()) / 1000)}s`;
-        } else if (isMyTurn) {
-            roundTitle.innerHTML = `<span class="pvp-turn-indicator turn-active">⚡ Your turn</span> Choose a clue`;
         } else {
-            const oppName = opponent.name || "Opponent";
-            roundTitle.innerHTML = `<span class="pvp-turn-indicator turn-waiting">⏳ ${oppName}'s turn</span> Waiting for clue selection…`;
+            roundTitle.replaceChildren();
+            const badge = document.createElement("span");
+            badge.className = isMyTurn ? "pvp-turn-indicator turn-active" : "pvp-turn-indicator turn-waiting";
+            badge.textContent = isMyTurn ? "⚡ Your turn" : `⏳ ${opponent.name || "Opponent"}'s turn`;
+            const text = document.createTextNode(isMyTurn ? " Choose a clue" : " Waiting for clue selection…");
+            roundTitle.append(badge, text);
         }
         elements.buzzStatus.hidden = true;
         elements.form.hidden = false;
@@ -692,6 +694,7 @@
         startMusic();
         showOnly(elements.board);
         renderBoard();
+        document.getElementById("startGameButton").disabled = false;
         soloQuestionsLoading = false;
     });
 
