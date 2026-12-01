@@ -25,11 +25,13 @@ const lessonSlugs = Object.keys(lessons) as LessonSlug[];
 type LearningState = {
     completed_sections: Record<string, number[]>;
     practice_completed: Record<string, number[]>;
+    completed_stages: Record<string, number[]>;
     completed_lessons: string[];
     challenges: Record<string, { score: number; total: number; passed: boolean; mastered: boolean }>;
     all_lessons_unlocked: boolean;
     current_topic?: string;
     current_section?: number;
+    current_stage?: number;
 };
 
 const url = Deno.env.get("SUPABASE_URL")!;
@@ -71,18 +73,55 @@ async function requireActiveUser(request: Request) {
 
 function normalizeState(value: unknown): LearningState {
     const state = value && typeof value === "object" ? value as Partial<LearningState> : {};
+    const completedSections = state.completed_sections && typeof state.completed_sections === "object"
+        ? state.completed_sections
+        : {};
+    const completedLessons = Array.isArray(state.completed_lessons) ? state.completed_lessons : [];
+    const challenges = state.challenges && typeof state.challenges === "object" ? state.challenges : {};
+    const hasSavedStageState = Boolean(
+        state.completed_stages && typeof state.completed_stages === "object"
+    );
+    const savedStages: Record<string, number[]> =
+        state.completed_stages && typeof state.completed_stages === "object"
+            ? state.completed_stages
+            : {};
+    const completedStages: Record<string, number[]> = {};
+    lessonSlugs.forEach((slug) => {
+        const stages = new Set(
+            (Array.isArray(savedStages[slug]) ? savedStages[slug] : [])
+                .filter((index): index is number =>
+                    Number.isInteger(index) && index >= 0 && index <= 4
+                )
+        );
+        const oldSections = Array.isArray(completedSections[slug]) ? completedSections[slug] : [];
+        if (!hasSavedStageState && oldSections.length) {
+            stages.add(0);
+            oldSections.forEach((index) => {
+                if (Number.isInteger(index) && index >= 0 && index <= 2) {
+                    stages.add(index + 1);
+                }
+            });
+        }
+        if (completedLessons.includes(slug)) {
+            [0, 1, 2, 3].forEach((index) => stages.add(index));
+        }
+        if (challenges[slug]?.passed) {
+            [0, 1, 2, 3, 4].forEach((index) => stages.add(index));
+        }
+        completedStages[slug] = [...stages].sort((a, b) => a - b);
+    });
     return {
-        completed_sections: state.completed_sections && typeof state.completed_sections === "object"
-            ? state.completed_sections
-            : {},
+        completed_sections: completedSections,
         practice_completed: state.practice_completed && typeof state.practice_completed === "object"
             ? state.practice_completed
             : {},
-        completed_lessons: Array.isArray(state.completed_lessons) ? state.completed_lessons : [],
-        challenges: state.challenges && typeof state.challenges === "object" ? state.challenges : {},
+        completed_stages: completedStages,
+        completed_lessons: completedLessons,
+        challenges,
         all_lessons_unlocked: state.all_lessons_unlocked === true,
         current_topic: state.current_topic,
-        current_section: state.current_section
+        current_section: state.current_section,
+        current_stage: state.current_stage
     };
 }
 
@@ -116,7 +155,13 @@ async function saveState(userId: string, state: LearningState, completedTopics?:
         p_multiplier: multiplier
     });
     if (error) {
-        throw new Error("Your lesson progress could not be saved. Please try again.");
+        console.error("Could not save student learning progress.", {
+            code: error.code,
+            message: error.message,
+            details: error.details,
+            hint: error.hint
+        });
+        throw new Error(`Your lesson progress could not be saved: ${error.message}`);
     }
     return loadProgress(userId);
 }
@@ -134,12 +179,47 @@ function responseProgress(row: Awaited<ReturnType<typeof loadProgress>>) {
 }
 
 async function handleLearning(userId: string, body: Record<string, unknown>) {
+    if (body.action === "save_screen_time") {
+        const seconds = typeof body.seconds === "number" ? Math.trunc(body.seconds) : 0;
+        if (!Number.isInteger(seconds) || seconds < 0) {
+            throw new Error("Enter a valid screen time duration in seconds.");
+        }
+        if (seconds === 0) {
+            const { data: existing } = await adminClient
+                .from("student_screen_time")
+                .select("total_seconds")
+                .eq("user_id", userId)
+                .maybeSingle();
+            return { screen_time_seconds: existing?.total_seconds || 0 };
+        }
+        const { data: currentRow, error: fetchError } = await adminClient
+            .from("student_screen_time")
+            .select("total_seconds")
+            .eq("user_id", userId)
+            .maybeSingle();
+        if (fetchError) {
+            throw new Error("Could not read current screen time.");
+        }
+        const nextTotal = Math.max(0, (currentRow?.total_seconds || 0) + seconds);
+        const { error: updateError } = await adminClient
+            .from("student_screen_time")
+            .upsert({
+              user_id: userId,
+              total_seconds: nextTotal,
+              updated_at: new Date().toISOString()
+            });
+        if (updateError) {
+            throw new Error("Could not save screen time: " + updateError.message);
+        }
+        return { screen_time_seconds: nextTotal };
+    }
+
     if (!isLessonSlug(body.topic)) {
         throw new Error("Choose a valid Chemistry lesson.");
     }
     const slug = body.topic;
     const lesson = lessons[slug];
-    const needsSection = body.action === "position" || body.action === "section" || body.action === "practice";
+    const needsSection = body.action === "section" || body.action === "practice";
     const sectionIndex = needsSection ? Number(body.sectionIndex) : -1;
     if (needsSection && (!Number.isInteger(sectionIndex) || sectionIndex < 0 || sectionIndex >= lesson.check.length)) {
         throw new Error("Choose a valid lesson section.");
@@ -158,13 +238,58 @@ async function handleLearning(userId: string, body: Record<string, unknown>) {
         }
     }
     state.current_topic = slug;
-    if (needsSection) {
-        state.current_section = sectionIndex;
-    }
 
     if (body.action === "position") {
+        const legacyPosition = body.stageIndex === undefined;
+        const requestedStage = legacyPosition
+            ? Number(body.sectionIndex) + 1
+            : Number(body.stageIndex);
+        if (!Number.isInteger(requestedStage) || requestedStage < 0 || requestedStage > 4) {
+            throw new Error("Choose a valid learning stage.");
+        }
+        const stages = new Set(state.completed_stages[slug] || []);
+        if (!legacyPosition && requestedStage > 0 &&
+            !stages.has(requestedStage) && !stages.has(requestedStage - 1)) {
+            throw new Error("Complete the previous stage before opening this one.");
+        }
+        if (!legacyPosition && requestedStage === 4 && !state.completed_lessons.includes(slug)) {
+            throw new Error("Complete the lesson before opening its mastery check.");
+        }
+        state.current_stage = requestedStage;
+        if (requestedStage >= 1 && requestedStage <= 3) {
+            state.current_section = requestedStage - 1;
+        }
         const saved = await saveState(userId, state);
         return { progress: responseProgress(saved) };
+    }
+
+    if (body.action === "complete_stage") {
+        if (Number(body.stageIndex) !== 0) {
+            throw new Error("Only the introduction stage can be completed without its activities.");
+        }
+        const stages = new Set(state.completed_stages[slug] || []);
+        stages.add(0);
+        state.completed_stages[slug] = Array.from(stages).sort((a, b) => a - b);
+        state.current_stage = 0;
+        const saved = await saveState(userId, state);
+        return { completed: true, progress: responseProgress(saved) };
+    }
+
+    if (needsSection) {
+        const stages = new Set(state.completed_stages[slug] || []);
+        const stageAware = body.stageIndex !== undefined;
+        if (stageAware && Number(body.stageIndex) !== sectionIndex + 1) {
+            throw new Error("The requested activity does not match this learning stage.");
+        }
+        if (stageAware && !stages.has(sectionIndex)) {
+            throw new Error("Complete the previous learning stage first.");
+        }
+        if (!stageAware) {
+            stages.add(0);
+            state.completed_stages[slug] = Array.from(stages).sort((a, b) => a - b);
+        }
+        state.current_section = sectionIndex;
+        state.current_stage = sectionIndex + 1;
     }
 
     if (body.action === "section") {
@@ -174,6 +299,12 @@ async function handleLearning(userId: string, body: Record<string, unknown>) {
         const sections = new Set(state.completed_sections[slug] || []);
         sections.add(sectionIndex);
         state.completed_sections[slug] = Array.from(sections).sort((a, b) => a - b);
+        if (body.stageIndex === undefined ||
+            (state.practice_completed[slug] || []).includes(sectionIndex)) {
+            const stages = new Set(state.completed_stages[slug] || []);
+            stages.add(sectionIndex + 1);
+            state.completed_stages[slug] = Array.from(stages).sort((a, b) => a - b);
+        }
         const saved = await saveState(userId, state);
         return { correct: true, progress: responseProgress(saved) };
     }
@@ -185,14 +316,22 @@ async function handleLearning(userId: string, body: Record<string, unknown>) {
         const practices = new Set(state.practice_completed[slug] || []);
         practices.add(sectionIndex);
         state.practice_completed[slug] = Array.from(practices).sort((a, b) => a - b);
+        if (body.stageIndex === undefined ||
+            (state.completed_sections[slug] || []).includes(sectionIndex)) {
+            const stages = new Set(state.completed_stages[slug] || []);
+            stages.add(sectionIndex + 1);
+            state.completed_stages[slug] = Array.from(stages).sort((a, b) => a - b);
+        }
         const saved = await saveState(userId, state);
         return { correct: true, progress: responseProgress(saved) };
     }
 
     if (body.action === "complete_lesson") {
         const sections = state.completed_sections[slug] || [];
-        if (![0, 1, 2].every((index) => sections.includes(index))) {
-            throw new Error("Answer each section's quick check before completing the lesson.");
+        const stages = new Set(state.completed_stages[slug] || []);
+        if (![0, 1, 2].every((index) => sections.includes(index)) ||
+            ![0, 1, 2, 3].every((index) => stages.has(index))) {
+            throw new Error("Complete the introduction and all three skill stages before completing the lesson.");
         }
         const firstCompletion = !state.completed_lessons.includes(slug);
         if (firstCompletion) {
@@ -214,6 +353,11 @@ async function handleLearning(userId: string, body: Record<string, unknown>) {
         if ((state.completed_sections[slug] || []).length < 3) {
             throw new Error("Complete all three section quick checks before taking the lesson challenge.");
         }
+        if (![0, 1, 2, 3].every((index) =>
+            (state.completed_stages[slug] || []).includes(index)
+        )) {
+            throw new Error("Complete every learning stage before taking the mastery check.");
+        }
         if (!body.answers || typeof body.answers !== "object" || Array.isArray(body.answers)) {
             throw new Error("Answer all challenge questions.");
         }
@@ -234,6 +378,11 @@ async function handleLearning(userId: string, body: Record<string, unknown>) {
             passed: Boolean(previous?.passed || passed),
             mastered: Boolean(previous?.mastered || mastered)
         };
+        if (passed) {
+            const stages = new Set(state.completed_stages[slug] || []);
+            stages.add(4);
+            state.completed_stages[slug] = Array.from(stages).sort((a, b) => a - b);
+        }
         let completedTopics = Array.isArray(current.completed_topics) ? current.completed_topics : [];
         if (passed && !completedTopics.includes(lesson.topic)) {
             completedTopics = [...completedTopics, lesson.topic];
@@ -269,3 +418,4 @@ Deno.serve(async (request) => {
         return jsonResponse(status, { error: message });
     }
 });
+
