@@ -115,10 +115,29 @@ create table if not exists public.game_attempt_awards (
     total integer not null check (total > 0 and score <= total),
     awarded_xp integer not null check (awarded_xp >= 0),
     multiplier numeric(2, 1) not null check (multiplier between 1.0 and 1.5),
+    lesson_slug text not null default 'general',
+    game_type text not null default 'quiz',
+    off_site_penalty boolean not null default false,
+    hint_count integer not null default 0 check (hint_count >= 0),
     awarded_at timestamptz not null default now()
 );
 create index if not exists game_attempt_awards_user_date_idx
     on public.game_attempt_awards (user_id, awarded_at);
+
+create table if not exists public.game_completion_counts (
+    user_id uuid not null references public.profiles(id) on delete cascade,
+    lesson_slug text not null,
+    game_type text not null,
+    completion_count integer not null default 0 check (completion_count >= 0),
+    updated_at timestamptz not null default now(),
+    primary key (user_id, lesson_slug, game_type)
+);
+alter table public.game_completion_counts enable row level security;
+drop policy if exists game_completion_counts_read_self on public.game_completion_counts;
+create policy game_completion_counts_read_self on public.game_completion_counts
+    for select to authenticated using (user_id = (select auth.uid()) and private.is_active_student());
+grant select on public.game_completion_counts to authenticated;
+grant all on public.game_completion_counts to service_role;
 
 create table if not exists public.quiz_session_answers (
     session_id uuid not null references public.quiz_sessions(id) on delete cascade,
@@ -480,7 +499,11 @@ create or replace function private.award_game_attempt(
     p_session_id uuid,
     p_score integer,
     p_total integer,
-    p_difficulty numeric
+    p_difficulty numeric,
+    p_lesson_slug text default 'general',
+    p_game_type text default 'quiz',
+    p_off_site_penalty boolean default false,
+    p_hint_count integer default 0
 )
 returns table (awarded_xp integer, multiplier numeric)
 language plpgsql
@@ -490,9 +513,11 @@ as $$
 declare
     v_learning_progress jsonb;
     v_lesson_count integer;
-    v_attempt_count integer;
-    v_daily_awarded integer;
+    v_completion_count integer;
+    v_diminishing_factor numeric(3, 2);
     v_base_xp integer;
+    v_xp_before_diminishing integer;
+    v_xp_after_offsite integer;
     v_xp integer;
     v_multiplier numeric(2, 1);
 begin
@@ -547,12 +572,35 @@ begin
     where user_id = p_user_id
       and game_xp_multiplier is distinct from v_multiplier;
 
-    select count(*), coalesce(sum(awards.awarded_xp), 0)
-    into v_attempt_count, v_daily_awarded
-    from public.game_attempt_awards as awards
-    where awards.user_id = p_user_id
-      and awards.awarded_at >= current_date::timestamptz
-      and awards.awarded_at < (current_date + 1)::timestamptz;
+    select coalesce(completion_count, 0)
+    into v_completion_count
+    from public.game_completion_counts
+    where user_id = p_user_id
+      and lesson_slug = p_lesson_slug
+      and game_type = p_game_type;
+
+    insert into public.game_completion_counts (
+        user_id, lesson_slug, game_type, completion_count, updated_at
+    ) values (
+        p_user_id, p_lesson_slug, p_game_type, 1, now()
+    )
+    on conflict (user_id, lesson_slug, game_type) do update
+    set completion_count = game_completion_counts.completion_count + 1,
+        updated_at = now();
+
+    select completion_count into v_completion_count
+    from public.game_completion_counts
+    where user_id = p_user_id
+      and lesson_slug = p_lesson_slug
+      and game_type = p_game_type;
+
+    v_diminishing_factor := case
+        when v_completion_count = 1 then 1.00
+        when v_completion_count = 2 then 0.75
+        when v_completion_count = 3 then 0.50
+        when v_completion_count = 4 then 0.35
+        else 0.20
+    end;
 
     v_base_xp := p_score * 4 + case
         when p_score = p_total then 8
@@ -560,18 +608,26 @@ begin
         when p_score >= ceil(p_total * 0.6) then 2
         else 0
     end;
-    v_xp := case
-        when v_attempt_count >= 5 then 0
-        else least(
-            round(v_base_xp * v_multiplier * p_difficulty)::integer,
-            greatest(100 - v_daily_awarded, 0)
-        )
-    end;
+
+    v_xp_before_diminishing := round(v_base_xp * v_multiplier * p_difficulty)::integer;
+
+    v_xp := round(v_xp_before_diminishing * v_diminishing_factor)::integer;
+
+    if p_off_site_penalty then
+        v_xp := greatest(round(v_xp * 0.5)::integer, 0);
+    end if;
+
+    v_xp_after_offsite := v_xp;
+
+    -- Deduct 5 XP for every revealed letter (hint)
+    v_xp := greatest(v_xp - (p_hint_count * 5), 0);
 
     insert into public.game_attempt_awards (
-        session_id, user_id, score, total, awarded_xp, multiplier
+        session_id, user_id, score, total, awarded_xp, multiplier,
+        lesson_slug, game_type, off_site_penalty, hint_count
     ) values (
-        p_session_id, p_user_id, p_score, p_total, v_xp, v_multiplier
+        p_session_id, p_user_id, p_score, p_total, v_xp, v_multiplier,
+        p_lesson_slug, p_game_type, p_off_site_penalty, p_hint_count
     );
 
     if v_xp > 0 then
@@ -596,7 +652,9 @@ create or replace function public.submit_quiz_answer(
     p_user_id uuid,
     p_session_id uuid,
     p_question_id uuid,
-    p_selected_word text
+    p_selected_word text,
+    p_off_site_penalty boolean default false,
+    p_hint_count integer default 0
 )
 returns table (
     correct boolean,
@@ -694,7 +752,11 @@ begin
             p_session_id,
             v_correct_count,
             cardinality(v_session.question_ids),
-            case when v_session.topic is null then 1.0 else 1.2 end
+            case when v_session.topic is null then 1.0 else 1.2 end,
+            coalesce(v_session.topic, 'general'),
+            v_session.game_type,
+            p_off_site_penalty,
+            p_hint_count
         ) as result;
     else
         select awards.awarded_xp into v_awarded_xp
@@ -730,7 +792,9 @@ $$;
 create or replace function public.submit_crossword_attempt(
     p_user_id uuid,
     p_session_id uuid,
-    p_answers jsonb
+    p_answers jsonb,
+    p_off_site_penalty boolean default false,
+    p_hint_count integer default 0
 )
 returns table (
     score integer,
@@ -804,7 +868,8 @@ begin
         update public.quiz_sessions set finished_at = now() where id = p_session_id;
         select result.awarded_xp into v_awarded_xp
         from private.award_game_attempt(
-            p_user_id, p_session_id, v_score, v_total, 1.0
+            p_user_id, p_session_id, v_score, v_total, 1.0,
+            'crossword', 'crossword', p_off_site_penalty, p_hint_count
         ) as result;
     end if;
 
@@ -825,6 +890,91 @@ begin
 end;
 $$;
 
+-- Notice board table for admin announcements
+create table if not exists public.notices (
+    id uuid primary key default gen_random_uuid(),
+    title text not null check (length(btrim(title)) between 1 and 200),
+    content text not null check (length(btrim(content)) between 1 and 5000),
+    audience text not null default 'all' check (audience in ('all', 'students', 'admins')),
+    is_active boolean not null default true,
+    created_by uuid not null references public.profiles(id) on delete cascade,
+    created_at timestamptz not null default now(),
+    expires_at timestamptz
+);
+alter table public.notices enable row level security;
+drop policy if exists notices_read_all on public.notices;
+create policy notices_read_all on public.notices
+    for select to authenticated
+    using (
+        is_active = true
+        and (expires_at is null or expires_at > now())
+        and (
+            audience = 'all'
+            or (
+                audience = 'students'
+                and exists (
+                    select 1 from public.profiles
+                    where id = (select auth.uid())
+                      and role = 'student'
+                      and is_active = true
+                )
+            )
+            or (
+                audience = 'admins'
+                and exists (
+                    select 1 from public.profiles
+                    where id = (select auth.uid())
+                      and role = 'admin'
+                      and is_active = true
+                )
+            )
+        )
+    );
+drop policy if exists notices_manage_admin on public.notices;
+create policy notices_manage_admin on public.notices
+    for all to authenticated
+    using (exists (
+        select 1 from public.profiles
+        where id = (select auth.uid()) and role = 'admin' and is_active = true
+    ))
+    with check (exists (
+        select 1 from public.profiles
+        where id = (select auth.uid()) and role = 'admin' and is_active = true
+    ));
+grant select on public.notices to authenticated;
+grant all on public.notices to service_role;
+
+-- Student screen time tracking table
+create table if not exists public.student_screen_time (
+    user_id uuid primary key references public.profiles(id) on delete cascade,
+    total_seconds integer not null default 0 check (total_seconds >= 0),
+    updated_at timestamptz not null default now()
+);
+
+alter table public.student_screen_time enable row level security;
+
+drop policy if exists screen_time_read_self on public.student_screen_time;
+create policy screen_time_read_self on public.student_screen_time
+    for select to authenticated
+    using (user_id = (select auth.uid()) and private.is_active_student());
+
+drop policy if exists screen_time_read_admin on public.student_screen_time;
+create policy screen_time_read_admin on public.student_screen_time
+    for select to authenticated
+    using (exists (
+        select 1 from public.profiles
+        where id = (select auth.uid()) and role = 'admin' and is_active = true
+    ));
+
+revoke all on public.student_screen_time from anon, authenticated;
+grant select on public.student_screen_time to authenticated;
+grant all on public.student_screen_time to service_role;
+
+-- Ensure existing profiles have a screen time record
+insert into public.student_screen_time (user_id)
+select id from public.profiles
+on conflict (user_id) do nothing;
+
 revoke all on function public.award_quiz_xp(uuid, uuid, uuid) from public, anon, authenticated;
 revoke all on function public.finish_quiz_session(uuid) from public, anon, authenticated;
 revoke all on function public.award_learning_xp(uuid, text, integer) from public, anon, authenticated;
@@ -835,14 +985,16 @@ revoke all on function public.initialize_student_progress() from public, anon, a
 revoke all on function public.unlock_all_student_lessons(uuid) from public, anon, authenticated;
 revoke all on function public.save_student_learning_progress(uuid, jsonb, text[], numeric) from public, anon, authenticated;
 revoke all on function public.sync_leaderboard_score() from public, anon, authenticated;
-revoke all on function private.award_game_attempt(uuid, uuid, integer, integer, numeric) from public, anon, authenticated;
-revoke all on function public.submit_quiz_answer(uuid, uuid, uuid, text) from public, anon, authenticated;
-revoke all on function public.submit_crossword_attempt(uuid, uuid, jsonb) from public, anon, authenticated;
-grant execute on function private.award_game_attempt(uuid, uuid, integer, integer, numeric) to service_role;
+revoke all on function private.award_game_attempt(uuid, uuid, integer, integer, numeric, text, text, boolean, integer) from public, anon, authenticated;
+revoke all on function public.submit_quiz_answer(uuid, uuid, uuid, text, boolean, integer) from public, anon, authenticated;
+revoke all on function public.submit_crossword_attempt(uuid, uuid, jsonb, boolean, integer) from public, anon, authenticated;
+grant execute on function public.submit_quiz_answer(uuid, uuid, uuid, text, boolean, integer) to service_role;
+grant execute on function public.submit_crossword_attempt(uuid, uuid, jsonb, boolean, integer) to service_role;
+grant execute on function private.award_game_attempt(uuid, uuid, integer, integer, numeric, text, text, boolean, integer) to service_role;
 grant execute on function public.unlock_all_student_lessons(uuid) to service_role;
 grant execute on function public.save_student_learning_progress(uuid, jsonb, text[], numeric) to service_role;
-grant execute on function public.submit_quiz_answer(uuid, uuid, uuid, text) to service_role;
-grant execute on function public.submit_crossword_attempt(uuid, uuid, jsonb) to service_role;
+grant execute on function public.submit_quiz_answer(uuid, uuid, uuid, text, boolean, integer) to service_role;
+grant execute on function public.submit_crossword_attempt(uuid, uuid, jsonb, boolean, integer) to service_role;
 
 alter table public.profiles enable row level security;
 alter table public.student_progress enable row level security;
