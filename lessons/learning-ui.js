@@ -225,6 +225,7 @@
             const label = make("span", "unit-label", !isUnlocked ? "LOCKED" : isMastered ? "TOPIC MASTERED" : isComplete ? "TOPIC COMPLETE" : done.size ? "IN PROGRESS" : "READY TO START");
             const title = make("h3", "", lesson.topic === "IMF" ? "Intermolecular Forces" : lesson.topic);
             const description = make("p", "", lesson.description);
+            copy.append(label, title, description);
             const toggle = make("button", "curriculum-unit-toggle");
             toggle.type = "button";
             toggle.setAttribute("aria-expanded", String(isExpanded));
