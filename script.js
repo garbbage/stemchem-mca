@@ -77,6 +77,7 @@ let completedTopics = [];
 let activityDates = [];
 let learningProgress = {};
 let adminStudents = [];
+let noticeBoardItems = [];
 let screenTimeTotal = 0;
 let screenTimeTracker = null;
 let flashcardState = { words: [], index: 0, topic: "" };
@@ -84,6 +85,8 @@ let quizState = null;
 let currentDictionaryLessonIndex = 0;
 let extendedDefinitionsEnabled = false;
 let dictionaryLessons = [];
+let homeSpotlightTopic = "Measurements";
+let homeSpotlightIndex = 0;
 
 function getDictionaryStorageKey(profileId) {
     return `stemchem-extended-definitions-${profileId}`;
@@ -109,10 +112,17 @@ function saveExtendedDefinitionsPreference(value) {
     }
 }
 
+function getDictionarySource() {
+    const extra = Array.isArray(window.DICTIONARY_EXTRA_ENTRIES)
+        ? window.DICTIONARY_EXTRA_ENTRIES.filter((entry) => entry && entry.word && entry.clue)
+        : [];
+    return [...wordBank, ...extra];
+}
+
 function getDictionaryLessons() {
     const lessons = [];
     const seen = new Set();
-    for (const entry of wordBank) {
+    for (const entry of getDictionarySource()) {
         if (entry.topic && !seen.has(entry.topic)) {
             seen.add(entry.topic);
             lessons.push(entry.topic);
@@ -123,8 +133,9 @@ function getDictionaryLessons() {
 
 function getDictionaryEntriesForLesson(topic, searchTerm = "") {
     const query = searchTerm.trim().toLocaleLowerCase();
-    return wordBank.filter((entry) => {
-        if (entry.topic !== topic) return false;
+    return getDictionarySource().filter((entry) => {
+        if (!query && entry.topic !== topic) return false;
+        const label = entry.title || formatWord(entry.word);
         const clue = getClue(entry);
         const definition = entry.extendedDefinition || clue;
         const formula = entry.formula || {};
@@ -133,7 +144,7 @@ function getDictionaryEntriesForLesson(topic, searchTerm = "") {
             ...(Array.isArray(formula.explanation) ? formula.explanation : []),
             ...(Array.isArray(formula.procedure) ? formula.procedure : [])
         ].join(" ");
-        return `${entry.word} ${entry.topic} ${clue} ${definition} ${formulaText}`
+        return `${entry.word} ${label} ${entry.topic} ${clue} ${definition} ${formulaText}`
             .toLocaleLowerCase()
             .includes(query);
     });
@@ -145,14 +156,18 @@ function renderDictionaryByLesson(searchTerm = "") {
         document.getElementById("dictionaryResultCount").textContent = "0 terms";
         return;
     }
+    const query = searchTerm.trim();
     const topic = dictionaryLessons[currentDictionaryLessonIndex];
-    const matches = getDictionaryEntriesForLesson(topic, searchTerm);
+    const matches = getDictionaryEntriesForLesson(topic, query);
     const list = document.getElementById("dictionaryList");
     list.replaceChildren();
-    document.getElementById("dictionaryResultCount").textContent =
-        `${matches.length} term${matches.length === 1 ? "" : "s"}`;
-    document.getElementById("dictionaryCurrentLesson").textContent =
-        `Lesson ${currentDictionaryLessonIndex + 1} of ${dictionaryLessons.length} · ${topic}`;
+    document.getElementById("dictionaryResultCount").textContent = query
+        ? `${matches.length} matching term${matches.length === 1 ? "" : "s"}`
+        : `${matches.length} term${matches.length === 1 ? "" : "s"}`;
+    document.getElementById("dictionaryCurrentLesson").textContent = query
+        ? `Search results across all ${dictionaryLessons.length} sections`
+        : `Section ${currentDictionaryLessonIndex + 1} of ${dictionaryLessons.length} · ${topicNameMap.get(topic)?.title || topic}`;
+    updateDictionaryNav(Boolean(query));
 
     if (!matches.length) {
         const empty = document.createElement("p");
@@ -166,7 +181,7 @@ function renderDictionaryByLesson(searchTerm = "") {
         const card = document.createElement("article");
         card.className = "dictionary-entry";
         const term = document.createElement("h2");
-        term.textContent = formatWord(entry.word);
+        term.textContent = entry.title || formatWord(entry.word);
         const topicSpan = document.createElement("span");
         topicSpan.className = "dictionary-topic";
         topicSpan.textContent = topicNameMap.get(entry.topic)?.title || entry.topic;
@@ -221,11 +236,11 @@ function renderDictionaryByLesson(searchTerm = "") {
     });
 }
 
-function updateDictionaryNav() {
+function updateDictionaryNav(searching = false) {
     const prevButton = document.getElementById("dictionaryPrevLesson");
     const nextButton = document.getElementById("dictionaryNextLesson");
-    if (prevButton) prevButton.disabled = currentDictionaryLessonIndex === 0;
-    if (nextButton) nextButton.disabled = currentDictionaryLessonIndex >= dictionaryLessons.length - 1;
+    if (prevButton) prevButton.disabled = searching || currentDictionaryLessonIndex === 0;
+    if (nextButton) nextButton.disabled = searching || currentDictionaryLessonIndex >= dictionaryLessons.length - 1;
 }
 
 function todayKey(date = new Date()) {
@@ -389,8 +404,21 @@ function showSignedOut() {
     appShell.hidden = true;
     document.getElementById("adminNavLink").hidden = true;
     document.getElementById("mobileAdminMenuLink").hidden = true;
+    document.getElementById("noticeBoardNavLink").hidden = true;
+    document.getElementById("noticeAdminTools").hidden = true;
+    document.getElementById("noticesList").replaceChildren();
+    document.getElementById("noticeBoardFeedback").textContent = "";
+    noticeBoardItems = [];
+    resetNoticeForm();
     closeMobileMoreMenu();
     document.getElementById("authPassword").value = "";
+    authPasswordInput.type = "password";
+    const toggleAuthPassword = document.getElementById("toggleAuthPassword");
+    if (toggleAuthPassword) {
+        toggleAuthPassword.textContent = "Show";
+        toggleAuthPassword.setAttribute("aria-pressed", "false");
+        toggleAuthPassword.setAttribute("aria-label", "Show password");
+    }
     document.getElementById("authUsername").value = "";
     if (window.location.hash) {
         window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
@@ -400,8 +428,12 @@ function showSignedOut() {
     document.getElementById("displayNameFeedback").textContent = "";
     document.getElementById("passwordChangeForm").reset();
     document.getElementById("passwordChangeFeedback").textContent = "";
+    document.getElementById("extendedDefinitionsFeedback").textContent = "";
+    document.getElementById("dictionarySearch").value = "";
     document.getElementById("adminFeedback").textContent = "";
     document.getElementById("avatarFeedback").textContent = "";
+    const roleBadge = document.getElementById("profileRoleBadge");
+    if (roleBadge) roleBadge.hidden = true;
     adminStudents = [];
     updateAvatarImages(defaultAvatar);
     updateName("Chemist");
@@ -411,9 +443,15 @@ function showSignedOut() {
     updateCurriculumProgress();
     renderCurriculum();
     document.getElementById("adminRosterBody").replaceChildren();
+    const podium = document.getElementById("leaderboardPodium");
+    if (podium) {
+        podium.replaceChildren();
+        podium.hidden = true;
+    }
     const leaderboard = document.getElementById("leaderboardList");
     if (leaderboard) {
         leaderboard.replaceChildren();
+        leaderboard.hidden = true;
     }
 }
 
@@ -484,7 +522,19 @@ function updateXpDisplay() {
     document.getElementById("playerLevel").textContent = String(displayedLevel);
     document.getElementById("heroLevel").textContent = String(displayedLevel);
     document.getElementById("profilePageLevel").textContent = String(displayedLevel);
-    document.getElementById("profileXp").textContent = `${totalXp} XP`;
+    const levelProgressText = document.getElementById("profileLevelProgressText");
+    const levelProgressBar = document.getElementById("profileLevelProgressBar");
+    if (levelProgressText && levelProgressBar) {
+        if (displayedLevel >= 30) {
+            levelProgressText.textContent = "Max level reached";
+            levelProgressBar.style.width = "100%";
+        } else {
+            const xpIntoLevel = totalXp % 100;
+            levelProgressText.textContent = `${xpIntoLevel} / 100 XP to Level ${displayedLevel + 1}`;
+            levelProgressBar.style.width = `${xpIntoLevel}%`;
+        }
+    }
+    document.getElementById("profileXp").textContent = `${totalXp.toLocaleString("en-US")} XP`;
     document.getElementById("homeMultiplier").textContent = `${gameXpMultiplier.toFixed(1)}×`;
     document.getElementById("profileMultiplier").textContent = `${gameXpMultiplier.toFixed(1)}×`;
     const score = Math.min(20, dailyXp);
@@ -521,6 +571,7 @@ class ScreenTimeTracker {
         this.inactivityCheckInterval = null;
         this.boundVisibilityChange = this.onVisibilityChange.bind(this);
         this.boundActivity = this.onActivity.bind(this);
+        this.boundBlur = () => { this.lastActivity = Date.now(); };
         this.boundBeforeUnload = this.onBeforeUnload.bind(this);
         this.start();
     }
@@ -528,7 +579,7 @@ class ScreenTimeTracker {
     start() {
         document.addEventListener("visibilitychange", this.boundVisibilityChange, false);
         window.addEventListener("focus", this.boundActivity, false);
-        window.addEventListener("blur", () => { this.lastActivity = Date.now(); }, false);
+        window.addEventListener("blur", this.boundBlur, false);
         const activityEvents = ["mousemove", "keydown", "scroll", "click", "touchstart"];
         activityEvents.forEach((event) => {
             document.addEventListener(event, this.boundActivity, true);
@@ -543,7 +594,7 @@ class ScreenTimeTracker {
         this.pause();
         document.removeEventListener("visibilitychange", this.boundVisibilityChange, false);
         window.removeEventListener("focus", this.boundActivity, false);
-        window.removeEventListener("blur", () => { this.lastActivity = Date.now(); }, false);
+        window.removeEventListener("blur", this.boundBlur, false);
         const activityEvents = ["mousemove", "keydown", "scroll", "click", "touchstart"];
         activityEvents.forEach((event) => {
             document.removeEventListener(event, this.boundActivity, true);
@@ -731,8 +782,42 @@ function updateCurriculumProgress() {
             ? firstIncomplete
             : lessons[maxAvailableIndex];
     const candidateIndex = lessons.indexOf(candidate);
+    const displayTopic = candidate.topic === "IMF" ? "Intermolecular Forces" : candidate.topic;
     document.getElementById("nextUnitLabel").textContent =
-        `Recommended next lesson · Topic ${candidateIndex + 1}: ${candidate.topic === "IMF" ? "Intermolecular Forces" : candidate.topic}`;
+        `Recommended next lesson · Topic ${candidateIndex + 1}: ${displayTopic}`;
+    const continueTopicIcon = document.getElementById("continueTopicIcon");
+    const continueTopicNumber = document.getElementById("continueTopicNumber");
+    const continueTopicBadge = document.getElementById("continueTopicBadge");
+    if (continueTopicIcon) {
+        continueTopicIcon.textContent = candidate.icon || "⚗";
+    }
+    if (continueTopicNumber) {
+        continueTopicNumber.textContent = `Topic ${candidateIndex + 1}`;
+    }
+    if (continueTopicBadge) {
+        continueTopicBadge.textContent = completed.includes(candidate.slug) ? "Review" : "Up next";
+    }
+    if (homeSpotlightTopic !== candidate.topic) {
+        homeSpotlightTopic = candidate.topic;
+        homeSpotlightIndex = 0;
+    }
+    renderHomeSpotlight();
+}
+
+function renderHomeSpotlight() {
+    const termEl = document.getElementById("spotlightTerm");
+    const topicEl = document.getElementById("spotlightTopic");
+    const defEl = document.getElementById("spotlightDefinition");
+    if (!termEl || !topicEl || !defEl) return;
+    const pool = getTopicEntries(homeSpotlightTopic);
+    const entries = pool.length ? pool : wordBank.filter((entry) => entry.word && entry.clue);
+    if (!entries.length) return;
+    const entry = entries[homeSpotlightIndex % entries.length];
+    topicEl.textContent = topicNameMap.get(entry.topic)?.title || entry.topic;
+    termEl.textContent = entry.title || formatWord(entry.word);
+    defEl.textContent = extendedDefinitionsEnabled && entry.extendedDefinition
+        ? entry.extendedDefinition
+        : getClue(entry);
 }
 
 function renderCurriculum() {
@@ -793,6 +878,10 @@ function startQuiz(topic, completesUnit = false) {
         document.getElementById("dialogTitle").textContent = topic
             ? `${topicNameMap.get(topic)?.title || topic} challenge`
             : "Word bank sprint";
+        const continueButton = document.getElementById("quizContinueButton");
+        continueButton.dataset.finished = "false";
+        continueButton.innerHTML = 'Continue <span aria-hidden="true">→</span>';
+        continueButton.hidden = true;
         document.getElementById("flashcardPanel").hidden = true;
         document.getElementById("challengePanel").hidden = false;
         renderQuestion();
@@ -941,6 +1030,26 @@ document.getElementById("startTopicChallenge").addEventListener("click", () => {
 
 document.getElementById("wordSprintButton").addEventListener("click", () => startQuiz(null, false));
 document.getElementById("flashcardGameButton").addEventListener("click", () => openFlashcards("All units"));
+document.getElementById("homeWordSprintButton").addEventListener("click", () => startQuiz(null, false));
+document.getElementById("homeDictionaryButton").addEventListener("click", () => navigateToPage("dictionary"));
+document.getElementById("homeViewGamesButton").addEventListener("click", () => navigateToPage("games"));
+document.getElementById("homeOpenPathButton").addEventListener("click", () => navigateToPage("lessons"));
+document.getElementById("homeNextTermButton").addEventListener("click", () => {
+    homeSpotlightIndex += 1;
+    renderHomeSpotlight();
+});
+document.getElementById("homeFlashcardsButton").addEventListener("click", () => {
+    openFlashcards(homeSpotlightTopic || "Measurements");
+});
+document.getElementById("toggleAuthPassword").addEventListener("click", (event) => {
+    const button = event.currentTarget;
+    const showing = authPasswordInput.type === "text";
+    authPasswordInput.type = showing ? "password" : "text";
+    button.textContent = showing ? "Show" : "Hide";
+    button.setAttribute("aria-pressed", String(!showing));
+    button.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+    authPasswordInput.focus();
+});
 document.getElementById("profileButton").addEventListener("click", () => navigateToPage("profile"));
 document.getElementById("topProfileButton").addEventListener("click", () => navigateToPage("profile"));
 document.getElementById("dictionarySearch").addEventListener("input", (event) => {
@@ -950,20 +1059,21 @@ document.getElementById("dictionaryPrevLesson").addEventListener("click", () => 
     if (currentDictionaryLessonIndex > 0) {
         currentDictionaryLessonIndex -= 1;
         updateDictionaryNav();
-        renderDictionary();
+        renderDictionary(document.getElementById("dictionarySearch").value);
     }
 });
 document.getElementById("dictionaryNextLesson").addEventListener("click", () => {
     if (currentDictionaryLessonIndex < dictionaryLessons.length - 1) {
         currentDictionaryLessonIndex += 1;
         updateDictionaryNav();
-        renderDictionary();
+        renderDictionary(document.getElementById("dictionarySearch").value);
     }
 });
 document.getElementById("extendedDefinitionsToggle").addEventListener("change", (event) => {
     extendedDefinitionsEnabled = event.currentTarget.checked;
     saveExtendedDefinitionsPreference(extendedDefinitionsEnabled);
-    renderDictionary();
+    renderDictionary(document.getElementById("dictionarySearch").value);
+    renderHomeSpotlight();
     const feedback = document.getElementById("extendedDefinitionsFeedback");
     feedback.textContent = extendedDefinitionsEnabled
         ? "Extended definitions enabled."
@@ -1012,7 +1122,12 @@ mobileMoreButton.addEventListener("click", () => {
     window.ChemAudio.play(mobileMoreMenu.hidden ? "closeMenu" : "openMenu");
 });
 
-lessonDialog.addEventListener("close", () => window.ChemAudio.play("closeMenu"));
+lessonDialog.addEventListener("close", () => {
+    window.ChemAudio.play("closeMenu");
+    if (quizState && quizState.finished) {
+        quizState = null;
+    }
+});
 
 document.addEventListener("click", (event) => {
     if (!mobileMoreMenu.contains(event.target) && !mobileMoreButton.contains(event.target)) {
@@ -1203,7 +1318,7 @@ soundEffectsToggle.addEventListener("change", () => {
 
 function showAppPage(pageName) {
     const lessonSlug = pageName.startsWith("lesson/") ? pageName.slice("lesson/".length) : null;
-    const validPages = ["home", "lessons", "games", "leaderboard", "dictionary", "profile", "lesson"];
+    const validPages = ["home", "lessons", "games", "leaderboard", "dictionary", "profile", "notice-board", "lesson"];
     if (pageName === "admin" && currentProfile?.role === "admin") {
         validPages.push("admin");
     }
@@ -1230,6 +1345,9 @@ function showAppPage(pageName) {
     if (selectedPage === "admin" && currentProfile?.role === "admin") {
         loadAdminRoster();
     }
+    if (selectedPage === "notice-board" && currentProfile) {
+        loadNoticeBoard();
+    }
     if (selectedPage === "profile") {
         updateScreenTimeDisplay();
     }
@@ -1239,6 +1357,10 @@ function showAppPage(pageName) {
     if (selectedPage === "dictionary") {
         dictionaryLessons = getDictionaryLessons();
         currentDictionaryLessonIndex = 0;
+        const dictionarySearch = document.getElementById("dictionarySearch");
+        if (dictionarySearch) {
+            dictionarySearch.value = "";
+        }
         updateDictionaryNav();
         renderDictionary();
     }
@@ -1285,33 +1407,76 @@ window.addEventListener("pageshow", (event) => {
         });
 });
 
+function createCrownIcon(place) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 36 26");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", `podium-crown podium-crown-${place}`);
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M4 20 L2 7 L10 13 L18 3 L26 13 L34 7 L32 20 Z M4 22 H32 V25 H4 Z");
+    svg.append(path);
+    return svg;
+}
+
+function createLeaderboardAvatar(student, className) {
+    const avatar = document.createElement("img");
+    avatar.className = className;
+    avatar.src = avatarPresetPaths.get(student.avatar_path) || student.avatar_url || defaultAvatar;
+    avatar.loading = "lazy";
+    avatar.alt = "";
+    avatar.onerror = () => {
+        avatar.onerror = null;
+        avatar.src = defaultAvatar;
+    };
+    return avatar;
+}
+
 async function loadLeaderboard() {
     const empty = document.querySelector(".class-leaderboard-empty");
-    const card = document.querySelector(".leaderboard-card");
+    const podium = document.getElementById("leaderboardPodium");
+    const list = document.getElementById("leaderboardList");
     if (empty) {
         empty.hidden = true;
     }
-    if (!document.getElementById("leaderboardList")) {
-        card.querySelector(".leaderboard-heading").insertAdjacentHTML(
-            "afterend",
-            '<ol class="leaderboard-list" id="leaderboardList" aria-live="polite"></ol>'
-        );
+    if (podium) {
+        podium.hidden = true;
+    }
+    if (list) {
+        list.hidden = false;
+        list.textContent = "Loading class rankings…";
     }
     try {
         await window.chemSecureApp.subscribeLeaderboard(
             renderLeaderboard,
             (message) => {
-                document.getElementById("leaderboardList").textContent = message;
+                if (podium) {
+                    podium.replaceChildren();
+                    podium.hidden = true;
+                }
+                if (list) {
+                    list.hidden = false;
+                    list.textContent = message;
+                }
             }
         );
     } catch (error) {
-        document.getElementById("leaderboardList").textContent = error.message;
+        if (podium) {
+            podium.replaceChildren();
+            podium.hidden = true;
+        }
+        if (list) {
+            list.hidden = false;
+            list.textContent = error.message;
+        }
     }
 }
 
 function renderLeaderboard(students) {
+    const podium = document.getElementById("leaderboardPodium");
     const list = document.getElementById("leaderboardList");
-    if (!list || !currentProfile) {
+    const empty = document.querySelector(".class-leaderboard-empty");
+    if (!list || !podium || !currentProfile) {
         return;
     }
     const avatarStatus = document.getElementById("leaderboardAvatarStatus");
@@ -1320,34 +1485,261 @@ function renderLeaderboard(students) {
     avatarStatus.textContent = avatarLoadFailed
         ? "Some shared profile pictures could not be loaded. Refresh the page to try again."
         : "";
+    podium.replaceChildren();
     list.replaceChildren();
-    students.forEach((student, index) => {
+
+    if (!students.length) {
+        podium.hidden = true;
+        list.hidden = true;
+        if (empty) {
+            empty.hidden = false;
+            const title = empty.querySelector("strong");
+            const body = empty.querySelector("p");
+            const note = empty.querySelector("small");
+            if (title) title.textContent = "No active rankings yet";
+            if (body) body.textContent = "Complete lessons or verified games to put the first chemist on the podium.";
+            if (note) note.textContent = "Class scores update automatically.";
+        }
+        return;
+    }
+
+    if (empty) {
+        empty.hidden = true;
+    }
+
+    const topThree = students.slice(0, 3);
+    const displayOrder = topThree.length === 3
+        ? [1, 0, 2]
+        : topThree.length === 2
+            ? [1, 0]
+            : [0];
+    podium.dataset.count = String(topThree.length);
+    podium.hidden = false;
+
+    displayOrder.forEach((rankIndex) => {
+        const student = topThree[rankIndex];
+        const place = rankIndex + 1;
+        const isCurrentUser = student.user_id && student.user_id === currentProfile.id;
+
+        const slot = document.createElement("div");
+        slot.className = `podium-slot podium-place-${place}${isCurrentUser ? " is-you" : ""}`;
+
+        const contender = document.createElement("div");
+        contender.className = "podium-contender";
+
+        const crown = createCrownIcon(place);
+        const avatarWrap = document.createElement("div");
+        avatarWrap.className = "podium-avatar-wrap";
+        avatarWrap.append(createLeaderboardAvatar(student, "podium-avatar"));
+
+        const nameRow = document.createElement("div");
+        nameRow.className = "podium-name-row";
+        const name = document.createElement("strong");
+        name.className = "podium-name";
+        name.textContent = student.display_name;
+        nameRow.append(name);
+        if (isCurrentUser) {
+            const youTag = document.createElement("span");
+            youTag.className = "leaderboard-you-badge";
+            youTag.textContent = "You";
+            nameRow.append(youTag);
+        }
+
+        const xp = document.createElement("span");
+        xp.className = "podium-xp";
+        xp.textContent = `${Number(student.total_xp || 0).toLocaleString("en-US")} XP`;
+
+        contender.append(crown, avatarWrap, nameRow, xp);
+
+        const pedestal = document.createElement("div");
+        pedestal.className = "podium-pedestal";
+        const medal = document.createElement("span");
+        medal.className = "podium-rank-badge";
+        medal.textContent = String(place);
+        const label = document.createElement("small");
+        label.className = "podium-rank-label";
+        label.textContent = place === 1 ? "1st place" : place === 2 ? "2nd place" : "3rd place";
+        pedestal.append(medal, label);
+
+        slot.append(contender, pedestal);
+        podium.append(slot);
+    });
+
+    const rest = students.slice(3);
+    if (!rest.length) {
+        list.hidden = true;
+        return;
+    }
+
+    list.hidden = false;
+    list.setAttribute("start", "4");
+    rest.forEach((student, offset) => {
+        const place = offset + 4;
+        const isCurrentUser = student.user_id && student.user_id === currentProfile.id;
         const row = document.createElement("li");
-        row.className = "leaderboard-row";
+        row.className = `leaderboard-row${isCurrentUser ? " is-you" : ""}`;
         const rank = document.createElement("span");
         rank.className = "leaderboard-rank";
-        rank.textContent = String(index + 1);
+        rank.textContent = `#${place}`;
         const player = document.createElement("span");
         player.className = "leaderboard-player";
-        const avatar = document.createElement("img");
-        avatar.className = "leaderboard-avatar";
-        avatar.src = avatarPresetPaths.get(student.avatar_path) || student.avatar_url || defaultAvatar;
-        avatar.loading = "lazy";
-        avatar.alt = "";
-        avatar.onerror = () => {
-            avatar.onerror = null;
-            avatar.src = defaultAvatar;
-        };
+        const avatar = createLeaderboardAvatar(student, "leaderboard-avatar");
         const name = document.createElement("strong");
         name.textContent = student.display_name;
-        const xp = document.createElement("span");
-        xp.textContent = `${student.total_xp} XP`;
         player.append(avatar, name);
+        if (isCurrentUser) {
+            const youTag = document.createElement("span");
+            youTag.className = "leaderboard-you-badge";
+            youTag.textContent = "You";
+            player.append(youTag);
+        }
+        const xp = document.createElement("span");
+        xp.className = "leaderboard-xp-value";
+        xp.textContent = `${Number(student.total_xp || 0).toLocaleString("en-US")} XP`;
         row.append(rank, player, xp);
         list.append(row);
     });
-    if (!students.length) {
-        list.textContent = "No active students are on the leaderboard yet.";
+}
+
+function formatNoticeDate(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return "Date unavailable";
+    }
+    return new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short"
+    }).format(date);
+}
+
+function renderNoticeBoard(notices) {
+    noticeBoardItems = notices;
+    const list = document.getElementById("noticesList");
+    list.replaceChildren();
+    if (!notices.length) {
+        const empty = document.createElement("p");
+        empty.className = "notice-empty-state";
+        empty.textContent = currentProfile?.role === "admin"
+            ? "No notices yet. Post an update for your class."
+            : "There are no current notices.";
+        list.append(empty);
+        return;
+    }
+
+    notices.forEach((notice) => {
+        const card = document.createElement("article");
+        card.className = "notice-card";
+
+        const heading = document.createElement("div");
+        heading.className = "notice-card-heading";
+        const title = document.createElement("h2");
+        title.textContent = notice.title;
+        heading.append(title);
+
+        const expired = notice.expires_at && new Date(notice.expires_at).getTime() <= Date.now();
+        if (notice.is_active === false || expired) {
+            const status = document.createElement("span");
+            status.className = "notice-card-status";
+            status.textContent = expired ? "Expired" : "Unpublished";
+            heading.append(status);
+        }
+
+        const metadata = document.createElement("div");
+        metadata.className = "notice-card-meta";
+        const audience = document.createElement("span");
+        audience.textContent = `Audience: ${
+            notice.audience === "students" ? "students" :
+            notice.audience === "admins" ? "admins" : "everyone"
+        }`;
+        const posted = document.createElement("span");
+        posted.textContent = `Posted ${formatNoticeDate(notice.created_at)}`;
+        metadata.append(audience, posted);
+        if (notice.createdByName) {
+            const author = document.createElement("span");
+            author.textContent = `By ${notice.createdByName}`;
+            metadata.append(author);
+        }
+
+        const content = document.createElement("p");
+        content.className = "notice-card-content";
+        content.textContent = notice.content;
+        card.append(heading, metadata, content);
+
+        if (currentProfile?.role === "admin" && notice.created_by === currentProfile.id) {
+            const actions = document.createElement("div");
+            actions.className = "notice-card-actions";
+            const editButton = document.createElement("button");
+            editButton.type = "button";
+            editButton.className = "secondary-button";
+            editButton.dataset.noticeAction = "edit";
+            editButton.dataset.noticeId = notice.id;
+            editButton.textContent = "Edit";
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.className = "secondary-button";
+            deleteButton.dataset.noticeAction = "delete";
+            deleteButton.dataset.noticeId = notice.id;
+            deleteButton.textContent = "Delete";
+            actions.append(editButton, deleteButton);
+            card.append(actions);
+        }
+        list.append(card);
+    });
+}
+
+function resetNoticeForm() {
+    const form = document.getElementById("noticeForm");
+    if (!form) return;
+    form.reset();
+    document.getElementById("noticeId").value = "";
+    document.getElementById("noticeFormHeading").textContent = "Post an update";
+    document.getElementById("saveNoticeButton").textContent = "Publish notice";
+    document.getElementById("cancelNoticeEditButton").hidden = true;
+}
+
+function editNotice(notice) {
+    const form = document.getElementById("noticeForm");
+    document.getElementById("noticeId").value = notice.id;
+    document.getElementById("noticeTitle").value = notice.title;
+    document.getElementById("noticeContent").value = notice.content;
+    document.getElementById("noticeAudience").value = notice.audience;
+    document.getElementById("noticeIsActive").checked = notice.is_active;
+    if (notice.expires_at) {
+        const date = new Date(notice.expires_at);
+        document.getElementById("noticeExpiresAt").value = Number.isNaN(date.getTime())
+            ? ""
+            : new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    } else {
+        document.getElementById("noticeExpiresAt").value = "";
+    }
+    document.getElementById("noticeFormHeading").textContent = "Edit notice";
+    document.getElementById("saveNoticeButton").textContent = "Save changes";
+    document.getElementById("cancelNoticeEditButton").hidden = false;
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("noticeTitle").focus();
+}
+
+async function loadNoticeBoard() {
+    const profile = currentProfile;
+    if (!profile) return false;
+    const feedback = document.getElementById("noticeBoardFeedback");
+    feedback.textContent = "Loading notices…";
+    try {
+        const result = profile.role === "admin"
+            ? await window.chemSecureApp.adminRequest({ action: "list_notices" })
+            : { notices: await window.chemSecureApp.getVisibleNotices() };
+        if (currentProfile?.id !== profile.id) return false;
+        if (!Array.isArray(result.notices)) {
+            throw new Error("The notice board returned an invalid response.");
+        }
+        renderNoticeBoard(result.notices);
+        feedback.textContent = "";
+        return true;
+    } catch (error) {
+        if (currentProfile?.id === profile.id) {
+            feedback.textContent = error.message;
+        }
+        return false;
     }
 }
 
@@ -1448,6 +1840,89 @@ function renderAdminRoster(students) {
         body.append(row);
     });
 }
+
+document.getElementById("noticeForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const feedback = document.getElementById("noticeBoardFeedback");
+    const submit = document.getElementById("saveNoticeButton");
+    const noticeId = document.getElementById("noticeId").value;
+    const expiresValue = document.getElementById("noticeExpiresAt").value;
+    let expiresAt = null;
+    if (expiresValue) {
+        const expiry = new Date(expiresValue);
+        if (Number.isNaN(expiry.getTime())) {
+            feedback.textContent = "Choose a valid notice expiry date.";
+            return;
+        }
+        expiresAt = expiry.toISOString();
+    }
+
+    submit.disabled = true;
+    feedback.textContent = noticeId ? "Saving notice changes…" : "Publishing notice…";
+    try {
+        await window.chemSecureApp.adminRequest({
+            action: noticeId ? "update_notice" : "create_notice",
+            noticeId: noticeId || undefined,
+            title: document.getElementById("noticeTitle").value,
+            content: document.getElementById("noticeContent").value,
+            audience: document.getElementById("noticeAudience").value,
+            isActive: document.getElementById("noticeIsActive").checked,
+            expiresAt
+        });
+        resetNoticeForm();
+        const refreshed = await loadNoticeBoard();
+        feedback.textContent = refreshed
+            ? noticeId ? "Notice updated." : "Notice published."
+            : "The notice was saved, but the board could not be refreshed. Reload the page.";
+    } catch (error) {
+        feedback.textContent = error.message;
+    } finally {
+        submit.disabled = false;
+    }
+});
+
+document.getElementById("cancelNoticeEditButton").addEventListener("click", () => {
+    resetNoticeForm();
+    document.getElementById("noticeBoardFeedback").textContent = "";
+});
+
+document.getElementById("noticesList").addEventListener("click", async (event) => {
+    const button = event.target.closest("button[data-notice-action]");
+    if (!button) return;
+    const notice = noticeBoardItems.find((item) => item.id === button.dataset.noticeId);
+    if (!notice || currentProfile?.role !== "admin" || notice.created_by !== currentProfile.id) {
+        return;
+    }
+    if (button.dataset.noticeAction === "edit") {
+        editNotice(notice);
+        return;
+    }
+    if (button.dataset.noticeAction !== "delete" ||
+        !window.confirm(`Delete "${notice.title}"? This cannot be undone.`)) {
+        return;
+    }
+
+    const feedback = document.getElementById("noticeBoardFeedback");
+    button.disabled = true;
+    feedback.textContent = "Deleting notice…";
+    try {
+        await window.chemSecureApp.adminRequest({
+            action: "delete_notice",
+            noticeId: notice.id
+        });
+        const refreshed = await loadNoticeBoard();
+        feedback.textContent = refreshed
+            ? "Notice deleted."
+            : "The notice was deleted, but the board could not be refreshed. Reload the page.";
+        if (document.getElementById("noticeId").value === notice.id) {
+            resetNoticeForm();
+        }
+    } catch (error) {
+        feedback.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
 
 document.getElementById("adminCreateForm").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1617,6 +2092,13 @@ async function handleAuthenticated(profile, progress) {
     appShell.hidden = false;
     document.getElementById("adminNavLink").hidden = profile.role !== "admin";
     document.getElementById("mobileAdminMenuLink").hidden = profile.role !== "admin";
+    document.getElementById("noticeBoardNavLink").hidden = false;
+    document.getElementById("noticeAdminTools").hidden = profile.role !== "admin";
+    const roleBadge = document.getElementById("profileRoleBadge");
+    if (roleBadge) {
+        roleBadge.textContent = profile.role === "admin" ? "Researcher / Admin" : "Student";
+        roleBadge.hidden = false;
+    }
     document.getElementById("profileDisplayName").value = profile.display_name;
     document.getElementById("avatarFeedback").textContent = "";
     loadProfileAvatar();

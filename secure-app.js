@@ -382,6 +382,20 @@
         return callFunction("admin", body);
     }
 
+    async function getVisibleNotices() {
+        if (!activeUserId) {
+            throw new Error("Sign in again before loading the notice board.");
+        }
+        const { data, error } = await ensureConfigured()
+            .from("notices")
+            .select("id, title, content, audience, created_at, expires_at")
+            .order("created_at", { ascending: false });
+        if (error) {
+            throw new Error(`Could not load the notice board: ${error.message}`);
+        }
+        return data || [];
+    }
+
     async function adminGetScreenTime() {
         return adminRequest({ action: "get_screen_time" });
     }
@@ -426,7 +440,7 @@
         const db = ensureConfigured();
         const { data, error } = await db
             .from("leaderboard_scores")
-            .select("display_name, total_xp, avatar_path")
+            .select("user_id, display_name, total_xp, avatar_path")
             .order("total_xp", { ascending: false })
             .order("display_name", { ascending: true });
         if (error) {
@@ -465,7 +479,7 @@
         try {
             const { data, error } = await ensureConfigured()
                 .from("leaderboard_scores")
-                .select("display_name, total_xp, avatar_path")
+                .select("user_id, display_name, total_xp, avatar_path")
                 .order("total_xp", { ascending: false })
                 .order("display_name", { ascending: true });
             if (error) {
@@ -491,6 +505,7 @@
         getScreenTime,
         saveScreenTime,
         adminRequest,
+        getVisibleNotices,
         adminGetScreenTime,
         adminResetScreenTime,
         adjustStudentXp: (userId, amount) => adminRequest({ action: "adjust_xp", userId, amount }),
