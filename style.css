@@ -156,6 +156,33 @@ button {
     transition: color 150ms ease, background 150ms ease, transform 150ms ease;
 }
 
+.mobile-more-button,
+.mobile-more-menu {
+    display: none;
+}
+
+.mobile-menu-link {
+    display: flex;
+    min-height: 46px;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 9px;
+    background: #fff;
+    color: #536258;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: none;
+}
+
+.mobile-menu-link:hover {
+    background: #f5f8f4;
+    color: var(--green-dark);
+}
+
 .nav-link:hover {
     transform: translateX(2px);
     background: #f5f8f4;
@@ -1629,6 +1656,23 @@ h1 span {
         padding-left: 9px;
     }
 
+    .sidebar-bottom {
+        width: 100%;
+    }
+
+    .sidebar .logout-button {
+        width: 48px;
+        margin-right: auto;
+        margin-left: auto;
+        padding: 0;
+        font-size: 0;
+    }
+
+    .sidebar .logout-button::before {
+        content: "↪";
+        font-size: 21px;
+    }
+
     .brand {
         padding: 0;
     }
@@ -2474,6 +2518,15 @@ h1 span {
     font-size: 10px;
 }
 
+.profile-page-heading {
+    align-items: center;
+}
+
+.profile-logout-button {
+    flex: 0 0 auto;
+    min-height: 42px;
+}
+
 @media (max-width: 850px) {
     .home-dashboard {
         grid-template-columns: minmax(0, 1fr);
@@ -2507,6 +2560,15 @@ h1 span {
         margin: 0;
     }
 
+    .side-nav > #adminNavLink,
+    .side-nav > #noticeBoardNavLink {
+        display: none;
+    }
+
+    .mobile-more-button {
+        display: flex;
+    }
+
     .nav-link {
         min-width: 0;
         min-height: 58px;
@@ -2523,8 +2585,28 @@ h1 span {
         position: fixed;
         right: 8px;
         bottom: calc(72px + env(safe-area-inset-bottom, 0px));
-        z-index: 4;
+        z-index: 5;
+        display: none;
+        grid-auto-rows: minmax(46px, auto);
+        gap: 4px;
         width: min(220px, calc(100vw - 16px));
+        padding: 8px;
+        border: 1px solid #e8ede7;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 12px 32px rgba(35, 51, 45, .2);
+    }
+
+    .mobile-more-menu:not([hidden]) {
+        display: grid;
+    }
+
+    .profile-page-heading {
+        align-items: flex-start;
+    }
+
+    .profile-logout-button {
+        padding: 0 12px;
     }
 
     .nav-link img,

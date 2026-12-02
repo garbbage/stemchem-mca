@@ -122,6 +122,9 @@
                 <a class="mobile-menu-link" id="mobileAdminMenuLink" href="#admin" data-page="admin" hidden>
                     <img src="icons/Settings.png" alt=""> Admin
                 </a>
+                <a class="mobile-menu-link" id="mobileNoticeBoardMenuLink" href="#notice-board" data-page="notice-board" hidden>
+                    <span class="nav-icon" aria-hidden="true">📢</span> Notice board
+                </a>
                 <button class="mobile-menu-link" id="mobileLogoutButton" type="button">
                     <span aria-hidden="true">↪</span> Log out
                 </button>
@@ -354,11 +357,12 @@
                 </section>
 
                 <section class="app-page" id="page-profile" aria-labelledby="profilePageTitle" hidden>
-                    <div class="section-heading page-heading">
+                    <div class="section-heading page-heading profile-page-heading">
                         <div>
                             <h1 id="profilePageTitle">Profile</h1>
                             <p class="subheading">Manage your account details, progress summary, and display preferences.</p>
                         </div>
+                        <button class="secondary-button profile-logout-button" id="profileLogoutButton" type="button">Log out</button>
                     </div>
                     <article class="profile-page-card">
                         <div class="profile-page-avatar"><img class="profile-avatar-image" src="icons/Profile (Blue).png" alt=""></div>

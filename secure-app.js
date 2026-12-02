@@ -186,7 +186,7 @@
     }
 
     async function signOut() {
-        const { error } = await ensureConfigured().auth.signOut();
+        const { error } = await ensureConfigured().auth.signOut({ scope: "local" });
         if (error) {
             throw new Error(`Could not log out: ${error.message}`);
         }
@@ -396,6 +396,71 @@
         return data || [];
     }
 
+    async function adminListNotices() {
+        const { data, error } = await ensureConfigured()
+            .from("notices")
+            .select("id, title, content, audience, is_active, created_by, created_at, expires_at")
+            .order("created_at", { ascending: false });
+        if (error) {
+            throw new Error(`Could not load notices: ${error.message}`);
+        }
+        return data || [];
+    }
+
+    async function adminSaveNotice(noticeId, notice) {
+        if (!activeUserId) {
+            throw new Error("Sign in again before managing notices.");
+        }
+        const values = {
+            title: notice.title.trim(),
+            content: notice.content.trim(),
+            audience: notice.audience,
+            is_active: notice.isActive,
+            expires_at: notice.expiresAt
+        };
+        if (noticeId) {
+            const { data, error } = await ensureConfigured()
+                .from("notices")
+                .update(values)
+                .eq("id", noticeId)
+                .select("id")
+                .maybeSingle();
+            if (error) {
+                throw new Error(`Could not update the notice: ${error.message}`);
+            }
+            if (!data) {
+                throw new Error("The notice was not found or cannot be edited.");
+            }
+            return { success: true };
+        }
+
+        const { data, error } = await ensureConfigured()
+            .from("notices")
+            .insert({ ...values, created_by: activeUserId })
+            .select("id, title, content, audience, is_active, created_by, created_at, expires_at")
+            .single();
+        if (error || !data) {
+            throw new Error(`Could not create the notice: ${error?.message || "No notice was returned."}`);
+        }
+        return { success: true, notice: data };
+    }
+
+    async function adminDeleteNotice(noticeId) {
+        const { data, error } = await ensureConfigured()
+            .from("notices")
+            .delete()
+            .eq("id", noticeId)
+            .select("id")
+            .maybeSingle();
+        if (error) {
+            throw new Error(`Could not delete the notice: ${error.message}`);
+        }
+        if (!data) {
+            throw new Error("The notice was not found or cannot be deleted.");
+        }
+        return { success: true };
+    }
+
     async function adminGetScreenTime() {
         return adminRequest({ action: "get_screen_time" });
     }
@@ -506,6 +571,9 @@
         saveScreenTime,
         adminRequest,
         getVisibleNotices,
+        adminListNotices,
+        adminSaveNotice,
+        adminDeleteNotice,
         adminGetScreenTime,
         adminResetScreenTime,
         adjustStudentXp: (userId, amount) => adminRequest({ action: "adjust_xp", userId, amount }),

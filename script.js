@@ -405,6 +405,7 @@ function showSignedOut() {
     document.getElementById("adminNavLink").hidden = true;
     document.getElementById("mobileAdminMenuLink").hidden = true;
     document.getElementById("noticeBoardNavLink").hidden = true;
+    document.getElementById("mobileNoticeBoardMenuLink").hidden = true;
     document.getElementById("noticeAdminTools").hidden = true;
     document.getElementById("noticesList").replaceChildren();
     document.getElementById("noticeBoardFeedback").textContent = "";
@@ -1100,12 +1101,8 @@ document.getElementById("continueButton").addEventListener("click", () => {
     navigateToPage(`lesson/${topic.slug}`);
 });
 
-document.getElementById("logoutButton").addEventListener("click", async () => {
-    await logOut();
-});
-
-document.getElementById("mobileLogoutButton").addEventListener("click", async () => {
-    await logOut();
+["logoutButton", "mobileLogoutButton", "profileLogoutButton"].forEach((id) => {
+    document.getElementById(id).addEventListener("click", logOut);
 });
 
 const mobileMoreButton = document.getElementById("mobileMoreButton");
@@ -1144,8 +1141,10 @@ document.addEventListener("keydown", (event) => {
 async function logOut() {
     const buttons = [
         document.getElementById("logoutButton"),
-        document.getElementById("mobileLogoutButton")
+        document.getElementById("mobileLogoutButton"),
+        document.getElementById("profileLogoutButton")
     ];
+    closeMobileMoreMenu();
     buttons.forEach((button) => {
         button.disabled = true;
     });
@@ -1667,7 +1666,7 @@ function renderNoticeBoard(notices) {
         content.textContent = notice.content;
         card.append(heading, metadata, content);
 
-        if (currentProfile?.role === "admin" && notice.created_by === currentProfile.id) {
+        if (currentProfile?.role === "admin") {
             const actions = document.createElement("div");
             actions.className = "notice-card-actions";
             const editButton = document.createElement("button");
@@ -1728,7 +1727,7 @@ async function loadNoticeBoard() {
     feedback.textContent = "Loading notices…";
     try {
         const result = profile.role === "admin"
-            ? await window.chemSecureApp.adminRequest({ action: "list_notices" })
+            ? { notices: await window.chemSecureApp.adminListNotices() }
             : { notices: await window.chemSecureApp.getVisibleNotices() };
         if (currentProfile?.id !== profile.id) return false;
         if (!Array.isArray(result.notices)) {
@@ -1862,9 +1861,7 @@ document.getElementById("noticeForm").addEventListener("submit", async (event) =
     submit.disabled = true;
     feedback.textContent = noticeId ? "Saving notice changes…" : "Publishing notice…";
     try {
-        await window.chemSecureApp.adminRequest({
-            action: noticeId ? "update_notice" : "create_notice",
-            noticeId: noticeId || undefined,
+        await window.chemSecureApp.adminSaveNotice(noticeId || null, {
             title: document.getElementById("noticeTitle").value,
             content: document.getElementById("noticeContent").value,
             audience: document.getElementById("noticeAudience").value,
@@ -1892,7 +1889,7 @@ document.getElementById("noticesList").addEventListener("click", async (event) =
     const button = event.target.closest("button[data-notice-action]");
     if (!button) return;
     const notice = noticeBoardItems.find((item) => item.id === button.dataset.noticeId);
-    if (!notice || currentProfile?.role !== "admin" || notice.created_by !== currentProfile.id) {
+    if (!notice || currentProfile?.role !== "admin") {
         return;
     }
     if (button.dataset.noticeAction === "edit") {
@@ -1908,10 +1905,7 @@ document.getElementById("noticesList").addEventListener("click", async (event) =
     button.disabled = true;
     feedback.textContent = "Deleting notice…";
     try {
-        await window.chemSecureApp.adminRequest({
-            action: "delete_notice",
-            noticeId: notice.id
-        });
+        await window.chemSecureApp.adminDeleteNotice(notice.id);
         const refreshed = await loadNoticeBoard();
         feedback.textContent = refreshed
             ? "Notice deleted."
@@ -2094,6 +2088,7 @@ async function handleAuthenticated(profile, progress) {
     appShell.hidden = false;
     document.getElementById("adminNavLink").hidden = profile.role !== "admin";
     document.getElementById("mobileAdminMenuLink").hidden = profile.role !== "admin";
+    document.getElementById("mobileNoticeBoardMenuLink").hidden = false;
     document.getElementById("noticeBoardNavLink").hidden = false;
     document.getElementById("noticeAdminTools").hidden = profile.role !== "admin";
     const roleBadge = document.getElementById("profileRoleBadge");
