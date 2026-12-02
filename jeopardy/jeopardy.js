@@ -11,6 +11,10 @@
     const soloSelections = new Map();
     const pvp = { matchId: null, matchStatus: null, state: null, userId: null, playerSlot: null, profile: null };
     let timerId = null;
+    let holdInterval = null;
+    let holdingButton = null;
+    let holdStartedAt = 0;
+    let holdActionMode = null;
     let pvpPollTimer = null;
     let pvpClockTimer = null;
     let pvpSyncBusy = false;
@@ -60,6 +64,11 @@
         resultLabel: document.getElementById("resultLabel"),
         correctAnswer: document.getElementById("correctAnswerText"),
         continue: document.getElementById("continueButton"),
+        holdButtons: Array.from(document.querySelectorAll(".hold-action-button")),
+        holdStatuses: [
+            document.getElementById("boardHoldStatus"),
+            document.getElementById("questionHoldStatus")
+        ],
         settings: document.getElementById("settingsDialog"),
         buzzStatus: document.getElementById("buzzStatus"),
         buzzButton: document.getElementById("buzzButton"),
@@ -167,6 +176,8 @@
             elements.intro, elements.board, elements.question, elements.final,
             elements.matchmaking, elements.pvpFinal
         ];
+        const currentScreen = screens.find((element) => !element.hidden);
+        if (currentScreen && currentScreen !== screen) cancelHoldAction();
         const wasVisible = screen && !screen.hidden;
         screens.forEach((element) => {
             element.hidden = element !== screen;
@@ -177,6 +188,84 @@
             screen.classList.add("screen-arrive");
         }
     }
+
+    function configureHoldActions() {
+        const isPvp = pvp.matchId && pvp.matchStatus === "in_progress";
+        const mode = isPvp ? "forfeit" : "give-up";
+        if (mode === holdActionMode) return;
+        holdActionMode = mode;
+        const label = isPvp ? "Hold for 5 seconds to surrender" : "Hold for 5 seconds to give up";
+        elements.holdButtons.forEach((button) => {
+            button.dataset.action = isPvp ? "forfeit" : "give-up";
+            button.querySelector(".hold-action-label").textContent = label;
+        });
+        elements.holdStatuses.forEach((status) => { status.textContent = ""; });
+    }
+
+    function cancelHoldAction() {
+        if (holdInterval !== null) {
+            window.clearInterval(holdInterval);
+            holdInterval = null;
+        }
+        if (holdingButton) {
+            holdingButton.style.setProperty("--hold-progress", "0");
+            holdingButton = null;
+        }
+    }
+
+    function startHoldAction(button) {
+        if (button.disabled || holdingButton) return;
+        holdingButton = button;
+        holdStartedAt = performance.now();
+        button.style.setProperty("--hold-progress", "0");
+        holdInterval = window.setInterval(() => {
+            const progress = Math.min(1, (performance.now() - holdStartedAt) / 5000);
+            button.style.setProperty("--hold-progress", String(progress));
+            if (progress === 1) {
+                cancelHoldAction();
+                completeHoldAction(button);
+            }
+        }, 40);
+    }
+
+    async function completeHoldAction(button) {
+        elements.holdButtons.forEach((holdButton) => { holdButton.disabled = true; });
+        elements.holdStatuses.forEach((status) => { status.textContent = ""; });
+        if (button.dataset.action === "forfeit") {
+            try {
+                await pvpAction("forfeit", { matchId: pvp.matchId });
+            } catch (error) {
+                elements.holdStatuses.forEach((status) => {
+                    status.textContent = `Could not surrender: ${error.message}`;
+                });
+            } finally {
+                elements.holdButtons.forEach((holdButton) => { holdButton.disabled = false; });
+            }
+            return;
+        }
+        finishGame("You gave up");
+        elements.holdButtons.forEach((holdButton) => { holdButton.disabled = false; });
+    }
+
+    elements.holdButtons.forEach((button) => {
+        button.addEventListener("pointerdown", (event) => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            startHoldAction(button);
+        });
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach((eventName) => {
+            button.addEventListener(eventName, cancelHoldAction);
+        });
+        button.addEventListener("keydown", (event) => {
+            if (event.repeat || (event.key !== " " && event.key !== "Enter")) return;
+            event.preventDefault();
+            startHoldAction(button);
+        });
+        button.addEventListener("keyup", (event) => {
+            if (event.key === " " || event.key === "Enter") cancelHoldAction();
+        });
+        button.addEventListener("blur", cancelHoldAction);
+    });
 
     function resetHeaderForSolo() {
         elements.headerScore.parentElement.querySelector("span").textContent = "Score";
@@ -232,6 +321,7 @@
         elements.form.hidden = false;
         elements.buzzStatus.hidden = true;
         elements.result.hidden = true;
+        configureHoldActions();
         showOnly(elements.question);
         sfx("openMenu");
         startMusic();
@@ -562,6 +652,7 @@
 
     function renderPvpGame() {
         if (!pvp.state) return;
+        configureHoldActions();
         const active = pvp.state.active;
         if (!active || active === null) {
             elements.headerScore.parentElement.querySelector("span").textContent =
@@ -645,9 +736,16 @@
         const two = players.two || {};
         const a = Number(one.score || 0);
         const b = Number(two.score || 0);
-        const title = a === b ? "It's a tie!" : `${a > b ? one.name : two.name} wins!`;
+        const forfeitedBy = pvp.state.forfeited_by;
+        const forfeitedSlot = forfeitedBy === "one" || forfeitedBy === "two" ? forfeitedBy : null;
+        const winner = forfeitedSlot === "one" ? two : one;
+        const title = forfeitedSlot
+            ? `${winner.name || "Your opponent"} wins by forfeit!`
+            : a === b ? "It's a tie!" : `${a > b ? one.name : two.name} wins!`;
         document.getElementById("pvpWinnerTitle").textContent = title;
-        document.getElementById("scoreDifference").textContent = `Final margin: ${Math.abs(a - b)} points`;
+        document.getElementById("scoreDifference").textContent = forfeitedSlot
+            ? `${(forfeitedSlot === "one" ? one : two).name || "A player"} surrendered. Final scores: ${a}–${b}.`
+            : `Final margin: ${Math.abs(a - b)} points`;
         document.getElementById("resultPlayerOneName").textContent = one.name || "Player one";
         document.getElementById("resultPlayerOneScore").textContent = String(a);
         document.getElementById("resultPlayerOneStats").textContent = `${one.correct || 0} correct · ${one.incorrect || 0} incorrect`;
@@ -692,6 +790,7 @@
         resetHeaderForSolo();
         sfx("openMenu");
         startMusic();
+        configureHoldActions();
         showOnly(elements.board);
         renderBoard();
         document.getElementById("startGameButton").disabled = false;
@@ -810,10 +909,12 @@
         }
     });
 
-    function finishGame() {
+    function finishGame(title = "Final score") {
         stopTimer();
         stopMusic();
         showOnly(elements.final);
+        document.getElementById("finalEyebrow").textContent = title === "You gave up" ? "GAME ENDED" : "GAME COMPLETE";
+        document.getElementById("finalTitle").textContent = title;
         document.getElementById("finalScore").textContent = String(state.score);
         document.getElementById("correctCount").textContent = String(state.correct);
         document.getElementById("incorrectCount").textContent = String(state.incorrect);
@@ -832,6 +933,8 @@
         state.unanswered = 0;
         state.completed = 0;
         state.active = null;
+        document.getElementById("finalTitle").textContent = "Final score";
+        configureHoldActions();
         resetHeaderForSolo();
         renderBoard();
         showOnly(elements.board);

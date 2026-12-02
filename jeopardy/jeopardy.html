@@ -41,7 +41,7 @@
             <div class="lobby-stage-center">
                 <div class="tv-marquee-glow" aria-hidden="true"></div>
                 <div class="tv-marquee-card">
-                    <p class="intro-kicker">★ MCA'S FAVORITE CHEMISTRY SHOWDOWN ★</p>
+                    <p class="intro-kicker">★ GRADE 12 STEM'S FAVORITE CHEMISTRY SHOWDOWN ★</p>
                     <h1 class="marquee-title">
                         <span class="title-sub">STEMCHEM</span>
                         <span class="title-main">JEOPARDY!</span>
@@ -132,7 +132,15 @@
                     <p class="eyebrow">Choose your clue</p>
                     <h2 id="roundTitle">The board</h2>
                 </div>
-                <div class="round-progress"><span id="remainingCount">25</span><small>clues left</small></div>
+                <div class="board-toolbar-actions">
+                    <div class="round-progress"><span id="remainingCount">25</span><small>clues left</small></div>
+                    <div class="hold-action-group">
+                        <button class="hold-action-button" id="boardHoldAction" type="button" aria-describedby="boardHoldStatus">
+                            <span class="hold-action-label">Hold for 5 seconds to give up</span>
+                        </button>
+                        <span class="hold-action-status" id="boardHoldStatus" role="status" aria-live="polite"></span>
+                    </div>
+                </div>
             </div>
             <p class="board-scroll-hint">Swipe to see all five categories</p>
             <div class="board-wrap">
@@ -166,6 +174,12 @@
                         <button class="submit-button" id="submitAnswerButton" type="submit">Submit</button>
                     </div>
                 </form>
+                <div class="hold-action-group question-hold-action">
+                    <button class="hold-action-button" id="questionHoldAction" type="button" aria-describedby="questionHoldStatus">
+                        <span class="hold-action-label">Hold for 5 seconds to give up</span>
+                    </button>
+                    <span class="hold-action-status" id="questionHoldStatus" role="status" aria-live="polite"></span>
+                </div>
                 <div class="answer-result" id="answerResult" hidden>
                     <div>
                         <small id="resultLabel">Correct</small>
@@ -190,7 +204,7 @@
         </section>
 
         <section class="final-screen" id="finalScreen" hidden>
-            <p class="intro-kicker">GAME COMPLETE</p>
+            <p class="intro-kicker" id="finalEyebrow">GAME COMPLETE</p>
             <h1 id="finalTitle">Final score</h1>
             <div class="final-score"><span id="finalScore">0</span><small>points</small></div>
             <div class="final-stats">
