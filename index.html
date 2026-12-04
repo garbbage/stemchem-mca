@@ -202,9 +202,14 @@
                                         <span><strong>Crossword puzzle</strong><small>Test clues from your word bank</small></span>
                                         <span class="card-arrow" aria-hidden="true">→</span>
                                     </a>
+                                    <a class="practice-card puzzle-card" href="post-test/index.html">
+                                        <span class="practice-icon" aria-hidden="true">📝</span>
+                                        <span><strong>Specialized Quiz</strong><small>30 questions · earn 1.5× base XP</small></span>
+                                        <span class="card-arrow" aria-hidden="true">→</span>
+                                    </a>
                                     <button class="practice-card puzzle-card" id="homeWordSprintButton" type="button">
                                         <span class="practice-icon" aria-hidden="true">⚡</span>
-                                        <span><strong>Word bank sprint</strong><small>5 rapid-fire chemistry terms</small></span>
+                                        <span><strong>Word bank quiz</strong><small>Answer chemistry questions and track your score</small></span>
                                         <span class="card-arrow" aria-hidden="true">→</span>
                                     </button>
                                     <button class="practice-card dict-card" id="homeDictionaryButton" type="button">
@@ -301,7 +306,7 @@
                     <div class="section-heading page-heading">
                         <div>
                             <h1 id="gamesTitle">Practice</h1>
-                            <p class="subheading">Earn XP through verified game performance. Your lesson multiplier applies to eligible games; completing the same game repeatedly within a lesson earns diminishing rewards.</p>
+                            <p class="subheading">Earn XP through verified game performance. Your lesson multiplier applies to eligible games; repeat-game XP reductions reset daily.</p>
                         </div>
                     </div>
                     <div class="practice-grid games-grid">
@@ -311,8 +316,11 @@
                         <a class="practice-card jeopardy-card" href="jeopardy/jeopardy.html">
                             <span class="practice-icon"><img src="icons/Jeopardy.png" alt=""></span><span><strong>STEMCHEM Jeopardy</strong><small>Race across chemistry categories for points</small></span><span class="card-arrow">→</span>
                         </a>
+                        <a class="practice-card puzzle-card" href="post-test/index.html">
+                            <span class="practice-icon" aria-hidden="true">📝</span><span><strong>Specialized Quiz</strong><small>30 questions · earn 1.5× base XP</small></span><span class="card-arrow">→</span>
+                        </a>
                         <button class="practice-card puzzle-card" id="wordSprintButton" type="button">
-                            <span class="practice-icon" aria-hidden="true">⚡</span><span><strong>Word bank sprint</strong><small>Race through 5 chemistry clues</small></span><span class="card-arrow">→</span>
+                            <span class="practice-icon" aria-hidden="true">⚡</span><span><strong>Word bank quiz</strong><small>Answer chemistry questions and track your score</small></span><span class="card-arrow">→</span>
                         </button>
                         <button class="practice-card flash-card" id="flashcardGameButton" type="button">
                             <span class="practice-icon" aria-hidden="true">🗂️</span><span><strong>Flashcard shuffle</strong><small>Flip through terms from every unit</small></span><span class="card-arrow">→</span>
@@ -547,6 +555,11 @@
             <button class="primary-button dialog-continue" id="startTopicChallenge" type="button">Start unit challenge <span aria-hidden="true">→</span></button>
         </div>
         <div class="challenge-panel" id="challengePanel" hidden>
+            <div class="quiz-progress">
+                <span id="quizProgressLabel">QUESTION 1</span>
+                <strong id="quizScoreLabel">0 correct</strong>
+                <div class="quiz-progress-track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="quizProgressTrack"><span id="quizProgressBar"></span></div>
+            </div>
             <p class="dialog-question" id="challengePrompt"></p>
             <div class="answer-list" id="challengeAnswers"></div>
             <p class="answer-feedback" id="quizFeedback" aria-live="polite"></p>
@@ -575,7 +588,7 @@
     <script src="lessons/curriculum.js"></script>
     <script src="lessons/learning-ui.js?v=20261201"></script>
     <script src="app-audio.js"></script>
-    <script src="secure-app.js?v=20261114"></script>
-    <script src="script.js?v=20261117"></script>
+    <script src="secure-app.js?v=20261204"></script>
+    <script src="script.js?v=20261204"></script>
 </body>
 </html>

@@ -1798,6 +1798,123 @@ input:focus-visible {
     background: rgba(0, 0, 0, 0.68);
 }
 
+.quiz-progress {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 7px 12px;
+    align-items: center;
+    margin-bottom: 16px;
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+}
+
+.quiz-progress strong {
+    color: var(--teal-strong);
+    font-size: 10px;
+    letter-spacing: 0;
+}
+
+.quiz-progress-track {
+    grid-column: 1 / -1;
+    height: 7px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--surface-soft);
+}
+
+.quiz-progress-track span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #7454e8, #24b99c);
+    transition: width 180ms ease;
+}
+
+.answer-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.answer-option {
+    display: flex;
+    min-height: 64px;
+    align-items: center;
+    gap: 9px;
+    padding: 10px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: #f0edff;
+    text-align: left;
+    transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.answer-option:nth-child(4n + 2) {
+    background: #e7f7f4;
+}
+
+.answer-option:nth-child(4n + 3) {
+    background: #fff1e8;
+}
+
+.answer-option:nth-child(4n) {
+    background: #eaf1ff;
+}
+
+.answer-option:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 12px rgba(37, 46, 75, 0.1);
+}
+
+.quiz-option-letter {
+    display: grid;
+    width: 25px;
+    height: 25px;
+    flex: none;
+    place-items: center;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.82);
+    color: #5143b3;
+    font-size: 10px;
+    font-weight: 900;
+}
+
+.answer-option.correct .quiz-option-letter,
+.answer-option.incorrect .quiz-option-letter {
+    color: currentColor;
+}
+
+.answer-option:disabled {
+    cursor: default;
+}
+
+.answer-feedback {
+    margin-top: 12px;
+}
+
+:root[data-theme="dark"] .answer-option {
+    background: #302d49;
+}
+
+:root[data-theme="dark"] .answer-option:nth-child(4n + 2) {
+    background: #203d3a;
+}
+
+:root[data-theme="dark"] .answer-option:nth-child(4n + 3) {
+    background: #49362d;
+}
+
+:root[data-theme="dark"] .answer-option:nth-child(4n) {
+    background: #29394e;
+}
+
+:root[data-theme="dark"] .quiz-option-letter {
+    background: rgba(12, 19, 20, 0.5);
+    color: #d3cbff;
+}
+
 @media (max-width: 980px) {
     .profile-stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));

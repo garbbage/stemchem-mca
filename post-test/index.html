@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>Specialized Quiz · STEMCHEM</title>
+    <link rel="stylesheet" href="post-test.css">
+</head>
+<body>
+    <main class="quiz-shell">
+        <header class="quiz-header">
+            <a class="back-link" href="../index.html">← Back to STEMCHEM</a>
+            <span class="game-label">STEMCHEM · SPECIALIZED QUIZ</span>
+        </header>
+
+        <section class="loading-card" id="loadingCard" aria-live="polite">
+            <p class="eyebrow">SPECIALIZED QUIZ</p>
+            <h1>Loading your quiz…</h1>
+            <p>Connecting to STEMCHEM to start a verified XP game.</p>
+        </section>
+
+        <section class="error-card" id="errorCard" role="alert" hidden>
+            <p class="eyebrow">COULD NOT START</p>
+            <h1 id="errorTitle">Sign in to play</h1>
+            <p id="errorMessage"></p>
+            <a class="next-button sign-in-link" href="../index.html">Go to STEMCHEM sign in</a>
+        </section>
+
+        <section class="quiz-card" id="quizCard" aria-labelledby="quizTitle" hidden>
+            <div class="quiz-heading">
+                <div>
+                    <p class="eyebrow" id="sectionLabel">CONCEPTUAL KNOWLEDGE</p>
+                    <h1 id="quizTitle">Specialized Quiz</h1>
+                    <p class="bonus-label">1.5× base XP · server-verified</p>
+                </div>
+                <div class="question-count" id="questionCount">1 / 30</div>
+            </div>
+
+            <div class="progress-track" role="progressbar" aria-label="Test progress" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0" id="progressTrack">
+                <span id="progressBar"></span>
+            </div>
+            <div class="score-row">
+                <span id="sectionProgress">Section A · 1 of 10</span>
+                <strong id="scoreLabel">0 correct</strong>
+            </div>
+
+            <h2 class="question" id="questionText" tabindex="-1"></h2>
+            <div class="answers" id="answerList" role="group" aria-labelledby="questionText"></div>
+            <div class="feedback" id="feedback" aria-live="polite" hidden></div>
+            <div class="quiz-controls">
+                <span class="direction">Read carefully and choose the best answer.</span>
+                <button class="next-button" id="nextButton" type="button" disabled>Submit answer</button>
+            </div>
+        </section>
+
+        <section class="results-card" id="resultsCard" aria-labelledby="resultsTitle" hidden>
+            <div class="result-icon" aria-hidden="true">🎉</div>
+            <p class="eyebrow">SPECIALIZED QUIZ COMPLETE</p>
+            <h1 id="resultsTitle">Your results</h1>
+            <p class="result-score" id="resultScore"></p>
+            <p class="result-message" id="resultMessage"></p>
+            <p class="result-xp" id="resultXp"></p>
+            <p class="result-total-xp" id="resultTotalXp"></p>
+            <div class="section-results" id="sectionResults"></div>
+            <div class="result-actions">
+                <button class="next-button" id="reviewButton" type="button">Review answers</button>
+                <button class="restart-button" id="restartButton" type="button">Try again</button>
+            </div>
+        </section>
+
+        <section class="review-card" id="reviewCard" hidden aria-labelledby="reviewTitle">
+            <div class="review-heading">
+                <h2 id="reviewTitle">Answer review</h2>
+                <button class="restart-button" id="backToResultsButton" type="button">Back to results</button>
+            </div>
+            <ol class="review-list" id="reviewList"></ol>
+        </section>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
+    <script src="../supabase-config.js"></script>
+    <script src="../secure-app.js?v=20261204"></script>
+    <script src="post-test.js?v=20261204"></script>
+</body>
+</html>

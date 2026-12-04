@@ -200,6 +200,19 @@
         return callFunction("quiz", { action: "answer", sessionId, questionId, answer });
     }
 
+    async function startSpecializedQuiz() {
+        return callFunction("quiz", { action: "start_specialized" });
+    }
+
+    async function submitSpecializedAnswer(sessionId, questionId, selectedOption) {
+        return callFunction("quiz", {
+            action: "answer_specialized",
+            sessionId,
+            questionId,
+            selectedOption
+        });
+    }
+
     async function updateLearning(action, payload) {
         return callFunction("learning", { action, ...payload });
     }
@@ -563,6 +576,8 @@
         signOut,
         startQuiz,
         submitAnswer,
+        startSpecializedQuiz,
+        submitSpecializedAnswer,
         updateLearning,
         updatePassword,
         updateDisplayName,

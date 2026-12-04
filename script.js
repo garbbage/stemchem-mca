@@ -897,16 +897,29 @@ function startQuiz(topic, completesUnit = false) {
 function renderQuestion() {
     const question = quizState.questions[quizState.index];
     const answerContainer = document.getElementById("challengeAnswers");
-    document.getElementById("challengePrompt").textContent = `Which term matches this clue? ${question.clue}`;
+    document.getElementById("quizProgressLabel").textContent =
+        `QUESTION ${quizState.index + 1} OF ${quizState.questions.length}`;
+    document.getElementById("quizScoreLabel").textContent = `${quizState.correct} correct`;
+    const progressTrack = document.getElementById("quizProgressTrack");
+    progressTrack.setAttribute("aria-valuemax", String(quizState.questions.length));
+    progressTrack.setAttribute("aria-valuenow", String(quizState.index));
+    document.getElementById("quizProgressBar").style.width =
+        `${(quizState.index / quizState.questions.length) * 100}%`;
+    document.getElementById("challengePrompt").textContent = `Choose the term that matches this clue: ${question.clue}`;
     document.getElementById("quizFeedback").textContent = "";
     document.getElementById("quizContinueButton").hidden = true;
     answerContainer.replaceChildren();
-    question.choices.forEach((word) => {
+    question.choices.forEach((word, index) => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "answer-option";
         button.dataset.answer = word;
-        button.textContent = formatWord(word);
+        const letter = document.createElement("span");
+        letter.className = "quiz-option-letter";
+        letter.textContent = String.fromCharCode(65 + index);
+        const answer = document.createElement("span");
+        answer.textContent = formatWord(word);
+        button.append(letter, answer);
         answerContainer.append(button);
         button.addEventListener("click", () => chooseAnswer(button, question));
     });
@@ -942,6 +955,11 @@ async function chooseAnswer(button, question) {
                 option.classList.add("correct");
             }
         });
+        document.getElementById("quizScoreLabel").textContent = `${quizState.correct} correct`;
+        const progressTrack = document.getElementById("quizProgressTrack");
+        progressTrack.setAttribute("aria-valuenow", String(quizState.index + 1));
+        document.getElementById("quizProgressBar").style.width =
+            `${((quizState.index + 1) / quizState.questions.length) * 100}%`;
         if (result.complete) {
             updateProgress(result.progress);
         }
