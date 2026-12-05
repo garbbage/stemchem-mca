@@ -9,6 +9,7 @@
 <script src="../app-audio.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
 <script src="../supabase-config.js"></script>
+<script src="../secure-app.js?v=20261205"></script>
 <link rel="stylesheet" href="crossword.css?v=20261116" />
 <script type="text/javascript" src="crossword.js"></script>
 <script type="text/javascript" src="../wordbank/acids-and-bases.js"></script>
@@ -285,6 +286,17 @@ async function startCrosswordSession(entries, buildToken){
             status.textContent = "Crossword ready. Sign in to StemChem to save game rewards; answer checking remains available here.";
             return;
         }
+        var secureProfile = null;
+        var secureAuthError = null;
+        await window.chemSecureApp.start(
+            function(profile){ secureProfile = profile; },
+            function(){ secureProfile = null; },
+            function(message){ secureAuthError = message; }
+        );
+        if(!secureProfile){
+            throw new Error(secureAuthError || "Sign in to STEMCHEM before playing this crossword.");
+        }
+        window.chemSecureApp.startScreenTimeTracking();
         var result = await crosswordSupabase.functions.invoke("quiz", {
             body: {
                 action: "start_crossword",
