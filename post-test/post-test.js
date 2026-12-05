@@ -16,6 +16,28 @@ let sessionId = null;
 let currentIndex = 0;
 let answerPending = false;
 let pendingOption = null;
+let authReadyPromise = null;
+
+async function ensureSignedIn() {
+    if (!authReadyPromise) {
+        let profile = null;
+        let authError = null;
+        authReadyPromise = window.chemSecureApp.start(
+            (authenticatedProfile) => { profile = authenticatedProfile; },
+            () => { profile = null; },
+            (message) => { authError = message; }
+        ).then(() => {
+            if (!profile) {
+                throw new Error(authError || "Sign in to STEMCHEM before starting this quiz.");
+            }
+            window.chemSecureApp.startScreenTimeTracking();
+        }).catch((error) => {
+            authReadyPromise = null;
+            throw error;
+        });
+    }
+    await authReadyPromise;
+}
 
 function getScore() {
     return answerResults.filter((result) => result?.correct).length;
@@ -193,6 +215,7 @@ async function startGame() {
     resultsCard.hidden = true;
     reviewCard.hidden = true;
     try {
+        await ensureSignedIn();
         const result = await window.chemSecureApp.startSpecializedQuiz();
         if (!Array.isArray(result.questions) || result.questions.length !== 30 ||
             result.questions.some((question) =>
