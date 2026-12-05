@@ -7,10 +7,12 @@
         })
         : null;
     let activeUserId = null;
+    let activeUserRole = null;
     let activeAvatarPath = null;
     let loadingUserId = null;
     let presenceHeartbeatTimer = null;
     let presenceHeartbeatInFlight = false;
+    let standaloneScreenTimeTracker = null;
     let authListenerStarted = false;
     let onAuthenticated = () => {};
     let onSignedOut = () => {};
@@ -69,6 +71,137 @@
         onLeaderboardError = () => {};
     }
 
+    class StandaloneScreenTimeTracker {
+        constructor(userId) {
+            this.userId = userId;
+            this.pendingSeconds = 0;
+            this.sessionStart = null;
+            this.lastActivity = Date.now();
+            this.isCounting = false;
+            this.isSaving = false;
+            this.boundActivity = this.onActivity.bind(this);
+            this.boundBlur = () => { this.lastActivity = Date.now(); };
+            this.boundVisibilityChange = this.onVisibilityChange.bind(this);
+            this.boundPageHide = this.onPageHide.bind(this);
+            this.start();
+        }
+
+        start() {
+            const activityEvents = ["mousemove", "keydown", "scroll", "click", "touchstart"];
+            activityEvents.forEach((event) => {
+                document.addEventListener(event, this.boundActivity, true);
+            });
+            document.addEventListener("visibilitychange", this.boundVisibilityChange, false);
+            window.addEventListener("blur", this.boundBlur, false);
+            window.addEventListener("pagehide", this.boundPageHide, false);
+            this.inactivityCheckInterval = window.setInterval(() => this.checkInactivity(), 30000);
+            this.saveInterval = window.setInterval(() => this.savePending(), 60000);
+            this.resume();
+        }
+
+        stop() {
+            this.pause();
+            this.savePending();
+            document.removeEventListener("visibilitychange", this.boundVisibilityChange, false);
+            window.removeEventListener("blur", this.boundBlur, false);
+            window.removeEventListener("pagehide", this.boundPageHide, false);
+            ["mousemove", "keydown", "scroll", "click", "touchstart"].forEach((event) => {
+                document.removeEventListener(event, this.boundActivity, true);
+            });
+            window.clearInterval(this.inactivityCheckInterval);
+            window.clearInterval(this.saveInterval);
+        }
+
+        onActivity() {
+            this.lastActivity = Date.now();
+            if (!this.isCounting) {
+                this.resume();
+            }
+        }
+
+        onVisibilityChange() {
+            if (document.hidden) {
+                this.pause();
+            } else {
+                this.lastActivity = Date.now();
+                this.resume();
+            }
+        }
+
+        onPageHide() {
+            this.pause();
+            this.savePending();
+        }
+
+        checkInactivity() {
+            if (this.isCounting && Date.now() - this.lastActivity > 5 * 60 * 1000) {
+                this.pause();
+            }
+        }
+
+        resume() {
+            if (this.isCounting || document.hidden) {
+                return;
+            }
+            this.isCounting = true;
+            this.sessionStart = Date.now();
+        }
+
+        pause() {
+            if (!this.isCounting) {
+                return;
+            }
+            this.tick();
+            this.isCounting = false;
+            this.sessionStart = null;
+            this.savePending();
+        }
+
+        tick() {
+            if (!this.isCounting || this.sessionStart === null) {
+                return;
+            }
+            const now = Date.now();
+            this.pendingSeconds += Math.floor((now - this.sessionStart) / 1000);
+            this.sessionStart = now;
+        }
+
+        async savePending() {
+            this.tick();
+            const seconds = this.pendingSeconds;
+            if (seconds <= 0 || this.isSaving) {
+                return;
+            }
+            this.isSaving = true;
+            try {
+                await callFunction("learning", { action: "save_screen_time", seconds });
+                this.pendingSeconds = Math.max(0, this.pendingSeconds - seconds);
+            } catch (error) {
+                console.warn("Could not save game screen time; it will retry while this page remains open.", error);
+            } finally {
+                this.isSaving = false;
+            }
+        }
+    }
+
+    function stopStandaloneScreenTimeTracking() {
+        if (standaloneScreenTimeTracker) {
+            standaloneScreenTimeTracker.stop();
+            standaloneScreenTimeTracker = null;
+        }
+    }
+
+    function startScreenTimeTracking() {
+        if (!activeUserId || activeUserRole !== "student") {
+            throw new Error("Sign in as an active student before tracking game screen time.");
+        }
+        if (standaloneScreenTimeTracker?.userId === activeUserId) {
+            return;
+        }
+        stopStandaloneScreenTimeTracking();
+        standaloneScreenTimeTracker = new StandaloneScreenTimeTracker(activeUserId);
+    }
+
     function stopPresenceHeartbeat() {
         if (presenceHeartbeatTimer !== null) {
             window.clearInterval(presenceHeartbeatTimer);
@@ -124,7 +257,9 @@
     async function hydrateSession(session) {
         if (!session) {
             stopPresenceHeartbeat();
+            stopStandaloneScreenTimeTracking();
             activeUserId = null;
+            activeUserRole = null;
             activeAvatarPath = null;
             loadingUserId = null;
             await clearLeaderboard();
@@ -167,6 +302,7 @@
             }
 
             activeUserId = session.user.id;
+            activeUserRole = profile.role;
             activeAvatarPath = profile.avatar_path;
             if (profile.role === "student") {
                 startPresenceHeartbeat();
@@ -176,7 +312,9 @@
             onAuthenticated(profile, progress);
         } catch (error) {
             stopPresenceHeartbeat();
+            stopStandaloneScreenTimeTracking();
             activeUserId = null;
+            activeUserRole = null;
             activeAvatarPath = null;
             onAuthError(error.message);
             await ensureConfigured().auth.signOut();
@@ -197,7 +335,9 @@
             client.auth.onAuthStateChange((event, session) => {
                 if (event === "SIGNED_OUT") {
                     stopPresenceHeartbeat();
+                    stopStandaloneScreenTimeTracking();
                     activeUserId = null;
+                    activeUserRole = null;
                     activeAvatarPath = null;
                     clearLeaderboard().finally(onSignedOut);
                     return;
@@ -627,6 +767,7 @@
         refreshProgress,
         getScreenTime,
         saveScreenTime,
+        startScreenTimeTracking,
         adminRequest,
         getVisibleNotices,
         adminListNotices,
