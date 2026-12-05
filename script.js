@@ -77,6 +77,8 @@ let completedTopics = [];
 let activityDates = [];
 let learningProgress = {};
 let adminStudents = [];
+let adminRosterRefreshTimer = null;
+let adminRosterLoading = false;
 let noticeBoardItems = [];
 let screenTimeTotal = 0;
 let screenTimeTracker = null;
@@ -399,6 +401,10 @@ function showSignedOut() {
     dictionaryLessons = [];
     if (screenTimeTracker) {
         screenTimeTracker.stop();
+    }
+    if (adminRosterRefreshTimer !== null) {
+        window.clearInterval(adminRosterRefreshTimer);
+        adminRosterRefreshTimer = null;
     }
     authScreen.hidden = false;
     appShell.hidden = true;
@@ -1363,6 +1369,18 @@ function showAppPage(pageName) {
     }
     if (selectedPage === "admin" && currentProfile?.role === "admin") {
         loadAdminRoster();
+        if (adminRosterRefreshTimer === null) {
+            adminRosterRefreshTimer = window.setInterval(() => {
+                if (currentProfile?.role === "admin" &&
+                    !document.getElementById("page-admin").hidden &&
+                    document.visibilityState === "visible") {
+                    loadAdminRoster(false);
+                }
+            }, 30000);
+        }
+    } else if (adminRosterRefreshTimer !== null) {
+        window.clearInterval(adminRosterRefreshTimer);
+        adminRosterRefreshTimer = null;
     }
     if (selectedPage === "notice-board" && currentProfile) {
         loadNoticeBoard();
@@ -1762,9 +1780,15 @@ async function loadNoticeBoard() {
     }
 }
 
-async function loadAdminRoster() {
+async function loadAdminRoster(showLoading = true) {
+    if (adminRosterLoading) {
+        return false;
+    }
+    adminRosterLoading = true;
     const feedback = document.getElementById("adminFeedback");
-    feedback.textContent = "Loading student accounts…";
+    if (showLoading) {
+        feedback.textContent = "Loading student accounts…";
+    }
     try {
         const result = await window.chemSecureApp.adminRequest({ action: "list_students" });
         if (currentProfile?.role !== "admin") {
@@ -1776,7 +1800,23 @@ async function loadAdminRoster() {
     } catch (error) {
         feedback.textContent = error.message;
         return false;
+    } finally {
+        adminRosterLoading = false;
     }
+}
+
+function formatAdminTimestamp(timestamp) {
+    if (!timestamp) {
+        return "";
+    }
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.getTime())) {
+        return "Unavailable";
+    }
+    return new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short"
+    }).format(date);
 }
 
 function renderAdminRoster(students) {
@@ -1795,8 +1835,33 @@ function renderAdminRoster(students) {
         id.textContent = student.student_id;
         identity.append(name, id);
 
-        const status = document.createElement("td");
-        status.textContent = student.is_active ? "Active" : "Inactive";
+        const accountStatus = document.createElement("td");
+        accountStatus.textContent = student.is_active ? "Enabled" : "Disabled";
+        const presence = document.createElement("td");
+        presence.className = "admin-presence";
+        const lastSeenTime = student.last_seen_at ? Date.parse(student.last_seen_at) : NaN;
+        const secondsSinceSeen = (Date.now() - lastSeenTime) / 1000;
+        const isOnline = Number.isFinite(lastSeenTime) &&
+            secondsSinceSeen >= 0 && secondsSinceSeen <= 120 && student.is_active;
+        const hasSignedIn = Boolean(student.last_sign_in_at);
+        const presenceState = isOnline ? "online" : hasSignedIn ? "offline" : "never";
+        const indicator = document.createElement("span");
+        indicator.className = `admin-presence-indicator admin-presence-${presenceState}`;
+        indicator.setAttribute("aria-hidden", "true");
+        const presenceLabel = document.createElement("strong");
+        presenceLabel.textContent = isOnline
+            ? "Active now"
+            : hasSignedIn ? "Logged in before" : "Never logged in";
+        const signInTime = document.createElement("small");
+        signInTime.textContent = hasSignedIn
+            ? `Last sign-in: ${formatAdminTimestamp(student.last_sign_in_at)}`
+            : "No successful sign-in yet";
+        presence.append(indicator, presenceLabel, signInTime);
+        if (student.last_seen_at) {
+            const lastSeen = document.createElement("small");
+            lastSeen.textContent = `Last active: ${formatAdminTimestamp(student.last_seen_at)}`;
+            presence.append(lastSeen);
+        }
         const xp = document.createElement("td");
         xp.textContent = `${student.progress.total_xp} XP`;
         const screenTime = document.createElement("td");
@@ -1855,7 +1920,7 @@ function renderAdminRoster(students) {
         resetScreenTime.dataset.action = "reset_screen_time";
         resetScreenTime.dataset.userId = student.id;
         actions.append(rename, toggle, reset, adjustXp, viewProgress, unlockLessons, resetScreenTime);
-        row.append(identity, status, xp, screenTime, progress, actions);
+        row.append(identity, accountStatus, presence, xp, screenTime, progress, actions);
         body.append(row);
     });
 }

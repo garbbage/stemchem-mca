@@ -494,7 +494,7 @@
 
                 <section class="app-page" id="page-admin" aria-labelledby="adminTitle" hidden>
                     <div class="section-heading page-heading">
-                        <div><h1 id="adminTitle">Student accounts</h1><p class="subheading">Manage the approved participant roster.</p></div>
+                        <div><h1 id="adminTitle">Student accounts</h1><p class="subheading">Manage accounts and monitor student sign-in activity.</p></div>
                     </div>
                     <section class="admin-settings" aria-labelledby="adminSettingsTitle">
                         <div class="admin-settings-heading">
@@ -520,9 +520,14 @@
                         <button class="primary-button" id="createStudentButton" type="submit">Create student account</button>
                     </form>
                     <p class="admin-feedback" id="adminFeedback" aria-live="polite"></p>
+                    <div class="admin-presence-legend" aria-label="Sign-in status key">
+                        <span><span class="admin-presence-indicator admin-presence-online" aria-hidden="true"></span>Active now</span>
+                        <span><span class="admin-presence-indicator admin-presence-offline" aria-hidden="true"></span>Logged in before</span>
+                        <span><span class="admin-presence-indicator admin-presence-never" aria-hidden="true"></span>Never logged in</span>
+                    </div>
                     <div class="admin-roster-wrap">
                         <table class="admin-roster">
-                            <thead><tr><th>Student</th><th>Status</th><th>XP</th><th>Screen time</th><th>Progress</th><th>Actions</th></tr></thead>
+                            <thead><tr><th>Student</th><th>Account</th><th>Login status</th><th>XP</th><th>Screen time</th><th>Progress</th><th>Actions</th></tr></thead>
                             <tbody id="adminRosterBody"></tbody>
                         </table>
                     </div>

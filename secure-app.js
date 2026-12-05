@@ -9,6 +9,8 @@
     let activeUserId = null;
     let activeAvatarPath = null;
     let loadingUserId = null;
+    let presenceHeartbeatTimer = null;
+    let presenceHeartbeatInFlight = false;
     let authListenerStarted = false;
     let onAuthenticated = () => {};
     let onSignedOut = () => {};
@@ -67,6 +69,39 @@
         onLeaderboardError = () => {};
     }
 
+    function stopPresenceHeartbeat() {
+        if (presenceHeartbeatTimer !== null) {
+            window.clearInterval(presenceHeartbeatTimer);
+            presenceHeartbeatTimer = null;
+        }
+    }
+
+    async function sendPresenceHeartbeat() {
+        if (!activeUserId || document.visibilityState === "hidden" || presenceHeartbeatInFlight) {
+            return;
+        }
+        presenceHeartbeatInFlight = true;
+        try {
+            await callFunction("learning", { action: "presence_heartbeat" });
+        } catch (error) {
+            console.error("Could not update student presence.", error);
+        } finally {
+            presenceHeartbeatInFlight = false;
+        }
+    }
+
+    function startPresenceHeartbeat() {
+        stopPresenceHeartbeat();
+        sendPresenceHeartbeat();
+        presenceHeartbeatTimer = window.setInterval(sendPresenceHeartbeat, 30000);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+            sendPresenceHeartbeat();
+        }
+    });
+
     async function callFunction(name, body) {
         const { data, error } = await ensureConfigured().functions.invoke(name, { body });
         if (error) {
@@ -88,6 +123,7 @@
 
     async function hydrateSession(session) {
         if (!session) {
+            stopPresenceHeartbeat();
             activeUserId = null;
             activeAvatarPath = null;
             loadingUserId = null;
@@ -132,8 +168,14 @@
 
             activeUserId = session.user.id;
             activeAvatarPath = profile.avatar_path;
+            if (profile.role === "student") {
+                startPresenceHeartbeat();
+            } else {
+                stopPresenceHeartbeat();
+            }
             onAuthenticated(profile, progress);
         } catch (error) {
+            stopPresenceHeartbeat();
             activeUserId = null;
             activeAvatarPath = null;
             onAuthError(error.message);
@@ -154,6 +196,7 @@
         if (!authListenerStarted) {
             client.auth.onAuthStateChange((event, session) => {
                 if (event === "SIGNED_OUT") {
+                    stopPresenceHeartbeat();
                     activeUserId = null;
                     activeAvatarPath = null;
                     clearLeaderboard().finally(onSignedOut);

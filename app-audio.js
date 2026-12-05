@@ -1,7 +1,7 @@
 (function () {
     const preferenceKey = "stemchem-sound-effects";
     const sounds = {
-        openMenu: "openmenu.mp3",
+           openMenu: "openmenu.mp3",
         closeMenu: "closemenh.mp3",
         selectAnswer: "selectingasnwe.mp3",
         correctAnswer: "correctanswer.mp3",
