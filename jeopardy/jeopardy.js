@@ -405,6 +405,7 @@
         if (!pvp.profile || !pvp.userId) {
             throw new Error(pvp.authError || "Sign in to Chem Game before entering PvP matchmaking.");
         }
+        window.chemSecureApp.startScreenTimeTracking();
     }
 
     function stopPvpPolling() {
@@ -961,6 +962,9 @@
                 () => { pvp.profile = null; pvp.userId = null; },
                 (message) => { pvp.authError = message; }
             );
+            if (pvp.profile) {
+                window.chemSecureApp.startScreenTimeTracking();
+            }
         } catch (error) {
             pvp.authError = error.message;
         }
