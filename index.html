@@ -1,599 +1,85 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
+    <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f7f8f2">
-    <title>STEMChem</title>
-    <script src="theme.js"></script>
-    <link rel="stylesheet" href="style.css?v=20261115">
-    <link rel="stylesheet" href="secure-app.css">
-    <link rel="stylesheet" href="chem-design.css">
-    <link rel="stylesheet" href="lessons/learning.css?v=20261117">
-    <link rel="icon" type="image/png" href="icons/STEMChem LOGO.png">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>Specialized Quiz · STEMChem</title>
+    <link rel="stylesheet" href="post-test.css">
 </head>
 <body>
-    <main class="auth-screen" id="authScreen">
-        <section class="auth-brand-panel" aria-label="About STEMChem">
-            <div class="auth-backdrop-grid" aria-hidden="true"></div>
-            <a class="brand auth-brand" href="#authScreen" aria-label="STEMChem home">
-                <img class="brand-mark" src="icons/STEMChem LOGO.png" alt="" aria-hidden="true">
-                <span>STEMChem</span>
-            </a>
-            <div class="auth-hero-copy">
-                <p class="eyebrow auth-kicker">GRADE 12 STEM · CHEMISTRY LAB</p>
-                <h1>Chemistry, <span>understood.</span></h1>
-                <p>Clear lessons. Quick challenges. A little more confidence with every concept.</p>
-                <div class="auth-illustration" aria-hidden="true">
-                    <span class="auth-orbit auth-orbit-one"></span>
-                    <span class="auth-orbit auth-orbit-two"></span>
-                    <span class="auth-orbit auth-orbit-three"></span>
-                    <span class="auth-atom">⚛</span>
-                    <span class="auth-spark auth-spark-one">✦</span>
-                    <span class="auth-spark auth-spark-two">✧</span>
-                    <span class="auth-molecule">H₂O</span>
-                    <div class="auth-element-tile">
-                        <small>6</small>
-                        <strong>C</strong>
-                        <span>Carbon</span>
-                    </div>
-                </div>
-                <div class="auth-highlights" aria-label="What is inside STEMChem">
-                    <div class="auth-highlight-pill"><span aria-hidden="true">📚</span> 12 Guided Lessons</div>
-                    <div class="auth-highlight-pill"><span aria-hidden="true">⚡</span> Jeopardy &amp; Crosswords</div>
-                    <div class="auth-highlight-pill"><span aria-hidden="true">🏆</span> Live Class Rankings</div>
-                </div>
-            </div>
-            <div class="auth-feature"><span aria-hidden="true">H₂O</span> Measure. Explore. Understand.</div>
+    <main class="quiz-shell">
+        <header class="quiz-header">
+            <a class="back-link" href="../index.html">← Back to STEMChem</a>
+            <span class="game-label">STEMChem · SPECIALIZED QUIZ</span>
+        </header>
+
+        <section class="loading-card" id="loadingCard" aria-live="polite">
+            <p class="eyebrow">SPECIALIZED QUIZ</p>
+            <h1>Loading your quiz…</h1>
+            <p>Connecting to STEMChem to start a verified XP game.</p>
         </section>
 
-        <section class="auth-form-panel" aria-labelledby="authTitle">
-            <div class="auth-topbar">
-                <div class="theme-options auth-theme-options" role="group" aria-label="Color theme">
-                    <button class="theme-option" type="button" data-theme-choice="light" aria-pressed="false">Light</button>
-                    <button class="theme-option" type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
-                    <button class="theme-option" type="button" data-theme-choice="system" aria-pressed="false">System</button>
-                </div>
-            </div>
-            <div class="auth-form-wrap">
-                <div class="auth-mobile-brand"><img class="brand-mark" src="icons/STEMChem LOGO.png" alt="" aria-hidden="true"> STEMChem</div>
-                <div class="auth-card">
-                    <p class="eyebrow auth-card-eyebrow">LAB ACCESS</p>
-                    <h2 id="authTitle">Sign in to your lab</h2>
-                    <p class="auth-description" id="authDescription">Use the student ID and temporary password provided by your researcher.</p>
+        <section class="error-card" id="errorCard" role="alert" hidden>
+            <p class="eyebrow">COULD NOT START</p>
+            <h1 id="errorTitle">Sign in to play</h1>
+            <p id="errorMessage"></p>
+            <a class="next-button sign-in-link" href="../index.html">Go to STEMChem sign in</a>
+        </section>
 
-                    <form class="auth-form" id="authForm">
-                        <label for="authUsername">Student ID / username
-                            <input id="authUsername" name="username" type="text" autocomplete="username" placeholder="Your assigned student ID" maxlength="32" required>
-                        </label>
-                        <label for="authPassword">Password
-                            <span class="password-input-wrap">
-                                <input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
-                                <button class="password-toggle-button" id="toggleAuthPassword" type="button" aria-label="Show password" aria-pressed="false">Show</button>
-                            </span>
-                        </label>
-                        <p class="auth-feedback" id="authFeedback" aria-live="polite"></p>
-                        <button class="primary-button auth-submit" id="authSubmit" type="submit">Sign in <span aria-hidden="true">→</span></button>
-                    </form>
+        <section class="quiz-card" id="quizCard" aria-labelledby="quizTitle" hidden>
+            <div class="quiz-heading">
+                <div>
+                    <p class="eyebrow" id="sectionLabel">CONCEPTUAL KNOWLEDGE</p>
+                    <h1 id="quizTitle">Specialized Quiz</h1>
+                    <p class="bonus-label">1.5× base XP · server-verified</p>
                 </div>
-
-                <p class="auth-demo-note" id="authNotice"><strong>Restricted access:</strong> accounts are created by the researcher. There is no public sign-up.</p>
+                <div class="question-count" id="questionCount">1 / 30</div>
             </div>
+
+            <div class="progress-track" role="progressbar" aria-label="Test progress" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0" id="progressTrack">
+                <span id="progressBar"></span>
+            </div>
+            <div class="score-row">
+                <span id="sectionProgress">Section A · 1 of 10</span>
+                <strong id="scoreLabel">0 correct</strong>
+            </div>
+
+            <h2 class="question" id="questionText" tabindex="-1"></h2>
+            <div class="answers" id="answerList" role="group" aria-labelledby="questionText"></div>
+            <div class="feedback" id="feedback" aria-live="polite" hidden></div>
+            <div class="quiz-controls">
+                <span class="direction">Read carefully and choose the best answer.</span>
+                <button class="next-button" id="nextButton" type="button" disabled>Submit answer</button>
+            </div>
+        </section>
+
+        <section class="results-card" id="resultsCard" aria-labelledby="resultsTitle" hidden>
+            <div class="result-icon" aria-hidden="true">🎉</div>
+            <p class="eyebrow">SPECIALIZED QUIZ COMPLETE</p>
+            <h1 id="resultsTitle">Your results</h1>
+            <p class="result-score" id="resultScore"></p>
+            <p class="result-message" id="resultMessage"></p>
+            <p class="result-xp" id="resultXp"></p>
+            <p class="result-total-xp" id="resultTotalXp"></p>
+            <div class="section-results" id="sectionResults"></div>
+            <div class="result-actions">
+                <button class="next-button" id="reviewButton" type="button">Review answers</button>
+                <button class="restart-button" id="restartButton" type="button">Try again</button>
+            </div>
+        </section>
+
+        <section class="review-card" id="reviewCard" hidden aria-labelledby="reviewTitle">
+            <div class="review-heading">
+                <h2 id="reviewTitle">Answer review</h2>
+                <button class="restart-button" id="backToResultsButton" type="button">Back to results</button>
+            </div>
+            <ol class="review-list" id="reviewList"></ol>
         </section>
     </main>
-
-    <div class="app-shell" id="appShell" hidden>
-        <aside class="sidebar" aria-label="Main navigation">
-            <a class="brand" href="#home" aria-label="STEMChem home">
-                <img class="brand-mark" src="icons/STEMChem LOGO.png" alt="" aria-hidden="true">
-                <span>STEMChem</span>
-            </a>
-
-            <nav class="side-nav" aria-label="Main pages">
-                <a class="nav-link active" href="#home" data-page="home">
-                    <img src="icons/Home Icon.png" alt=""> Home
-                </a>
-                <a class="nav-link" href="#lessons" data-page="lessons">
-                    <img src="icons/Lessons.png" alt=""> Lessons
-                </a>
-                <a class="nav-link" href="#games" data-page="games">
-                    <img src="icons/Games.png" alt=""> Games
-                </a>
-                <a class="nav-link" href="#leaderboard" data-page="leaderboard">
-                    <img src="icons/Leaderboard.png" alt=""> Leaderboard
-                </a>
-                <a class="nav-link" href="#dictionary" data-page="dictionary">
-                    <img src="icons/Dictionary.png" alt=""> Dictionary
-                </a>
-                <a class="nav-link" href="#profile" data-page="profile">
-                    <img src="icons/Profile (Blue).png" alt=""> Profile
-                </a>
-                <a class="nav-link admin-nav-link" id="adminNavLink" href="#admin" data-page="admin" hidden>
-                    <img src="icons/Settings.png" alt=""> Admin
-                </a>
-                <a class="nav-link" href="#notice-board" data-page="notice-board" id="noticeBoardNavLink" hidden>
-                    <span class="nav-icon" aria-hidden="true">📢</span> Notice board
-                </a>
-                <button class="nav-link mobile-more-button" id="mobileMoreButton" type="button" aria-expanded="false" aria-controls="mobileMoreMenu">
-                    <span class="nav-icon" aria-hidden="true">···</span><span>More</span>
-                </button>
-            </nav>
-            <nav class="mobile-more-menu" id="mobileMoreMenu" aria-label="More navigation" hidden>
-                <a class="mobile-menu-link" id="mobileAdminMenuLink" href="#admin" data-page="admin" hidden>
-                    <img src="icons/Settings.png" alt=""> Admin
-                </a>
-                <a class="mobile-menu-link" id="mobileNoticeBoardMenuLink" href="#notice-board" data-page="notice-board" hidden>
-                    <span class="nav-icon" aria-hidden="true">📢</span> Notice board
-                </a>
-                <button class="mobile-menu-link" id="mobileLogoutButton" type="button">
-                    <span aria-hidden="true">↪</span> Log out
-                </button>
-            </nav>
-
-            <div class="sidebar-bottom">
-                <button class="profile-button" id="profileButton" type="button" aria-label="Open profile">
-                    <span class="avatar"><img class="profile-avatar-image" src="icons/Profile (Blue).png" alt=""></span>
-                    <span class="profile-copy"><strong id="sidebarName">Chemist</strong><small>Level <span id="playerLevel">1</span> explorer</small></span>
-                    <span class="profile-more" aria-hidden="true">···</span>
-                </button>
-                <button class="secondary-button logout-button" id="logoutButton" type="button">Log out</button>
-            </div>
-        </aside>
-
-        <main class="main-content" id="home">
-            <header class="topbar">
-                <div class="mobile-brand"><img class="brand-mark" src="icons/STEMChem LOGO.png" alt="" aria-hidden="true"> STEMChem</div>
-                <div class="topbar-spacer"></div>
-                <div class="top-stat streak-stat" aria-label="Current day streak">
-                    <img src="icons/Streak Activated.png" alt="">
-                    <span><strong id="streakCount">0</strong><small>day streak</small></span>
-                </div>
-                <div class="top-stat xp-stat" aria-label="Total experience points">
-                    <img src="icons/XP.png" alt="">
-                    <span><strong id="xpCount">120</strong><small>total XP</small></span>
-                </div>
-                <button class="top-avatar" id="topProfileButton" type="button" aria-label="Open profile"><img class="profile-avatar-image" src="icons/Profile (Blue).png" alt=""></button>
-            </header>
-
-            <div class="page-content">
-                <section class="app-page" id="page-home" aria-labelledby="homeTitle">
-                    <div class="greeting-row">
-                        <div>
-                            <p class="eyebrow" id="todayDate"></p>
-                            <h1 id="homeTitle">Good to see you, <span id="greetingName">Chemist</span>.</h1>
-                        </div>
-                        <div class="level-pill"><span aria-hidden="true">🌱</span> Level <strong id="heroLevel">1</strong> chemist</div>
-                    </div>
-                    <section class="dashboard-grid home-dashboard" aria-label="Your learning dashboard">
-                        <div class="main-column">
-                            <article class="continue-card">
-                                <div class="continue-copy">
-                                    <h2>Continue learning</h2>
-                                    <p id="nextUnitLabel">Start with Measurements</p>
-                                    <div class="unit-progress">
-                                        <div class="progress-label"><span>Lessons completed</span><strong id="courseProgressLabel">0 of 12 lessons</strong></div>
-                                        <div class="progress-track"><span id="courseProgressBar" style="width: 0%"></span></div>
-                                    </div>
-                                    <button class="primary-button" id="continueButton" type="button">Continue lesson <span aria-hidden="true">→</span></button>
-                                </div>
-                                <div class="measurement-art" aria-hidden="true">
-                                    <span class="ruler-emoji" id="continueTopicIcon">📏</span>
-                                    <span class="measurement-value" id="continueTopicNumber">Topic 1</span>
-                                    <span class="measurement-uncertainty" id="continueTopicBadge">Up next</span>
-                                </div>
-                            </article>
-
-                            <section class="home-section" aria-labelledby="homeQuickActionsTitle">
-                                <div class="section-heading">
-                                    <div>
-                                        <p class="eyebrow">QUICK JUMP</p>
-                                        <h2 id="homeQuickActionsTitle">Practice &amp; explore</h2>
-                                    </div>
-                                    <button class="text-button" id="homeViewGamesButton" type="button">All games <span aria-hidden="true">→</span></button>
-                                </div>
-                                <div class="home-quick-grid">
-                                    <a class="practice-card jeopardy-card" href="jeopardy/jeopardy.html">
-                                        <span class="practice-icon"><img src="icons/Jeopardy.png" alt=""></span>
-                                        <span><strong>Play Jeopardy</strong><small>Solo board or 2-player PvP</small></span>
-                                        <span class="card-arrow" aria-hidden="true">→</span>
-                                    </a>
-                                    <a class="practice-card flash-card" href="crossword/example.html">
-                                        <span class="practice-icon"><img src="icons/Games.png" alt=""></span>
-                                        <span><strong>Crossword puzzle</strong><small>Test clues from your word bank</small></span>
-                                        <span class="card-arrow" aria-hidden="true">→</span>
-                                    </a>
-                                    <a class="practice-card puzzle-card" href="post-test/index.html">
-                                        <span class="practice-icon" aria-hidden="true">📝</span>
-                                        <span><strong>Specialized Quiz</strong><small>30 questions · earn 1.5× base XP</small></span>
-                                        <span class="card-arrow" aria-hidden="true">→</span>
-                                    </a>
-                                    <button class="practice-card puzzle-card" id="homeWordSprintButton" type="button">
-                                        <span class="practice-icon" aria-hidden="true">⚡</span>
-                                        <span><strong>Word bank quiz</strong><small>Answer chemistry questions and track your score</small></span>
-                                        <span class="card-arrow" aria-hidden="true">→</span>
-                                    </button>
-                                    <button class="practice-card dict-card" id="homeDictionaryButton" type="button">
-                                        <span class="practice-icon" aria-hidden="true">📖</span>
-                                        <span><strong>Open dictionary</strong><small>Definitions &amp; chemistry formulas</small></span>
-                                        <span class="card-arrow" aria-hidden="true">→</span>
-                                    </button>
-                                </div>
-                            </section>
-
-                            <article class="home-spotlight-card" aria-labelledby="spotlightTitle">
-                                <div class="home-spotlight-head">
-                                    <div>
-                                        <p class="eyebrow">TERM SPOTLIGHT</p>
-                                        <h2 id="spotlightTitle">Quick concept review</h2>
-                                    </div>
-                                    <span class="dictionary-topic" id="spotlightTopic">Measurements</span>
-                                </div>
-                                <h3 class="spotlight-term" id="spotlightTerm">Mass</h3>
-                                <p class="spotlight-definition" id="spotlightDefinition">The amount of matter in an object. Its standard SI unit is the kilogram (kg).</p>
-                                <div class="spotlight-actions">
-                                    <button class="secondary-button" id="homeNextTermButton" type="button">Another term</button>
-                                    <button class="secondary-button" id="homeFlashcardsButton" type="button">Study unit cards</button>
-                                    <button class="text-button" id="homeOpenPathButton" type="button">Full learning path <span aria-hidden="true">→</span></button>
-                                </div>
-                            </article>
-                        </div>
-                        <aside class="right-column" aria-label="Your stats">
-                        <article class="daily-card" id="quickStats">
-                            <div class="daily-heading"><span class="daily-icon" aria-hidden="true">🎯</span><div><h2>Daily goal</h2></div></div>
-                            <div class="goal-score"><strong id="goalScore">0</strong><span> / 20 XP</span></div>
-                            <div class="progress-track goal-track"><span id="goalProgress" style="width: 0%"></span></div>
-                            <div class="goal-foot"><strong id="goalRemaining">20 XP to go</strong></div>
-                        </article>
-
-                        <article class="daily-card multiplier-card" aria-label="Game XP multiplier">
-                            <div class="daily-heading"><span class="daily-icon" aria-hidden="true">✨</span><div><h2>Game XP boost</h2></div></div>
-                            <div class="goal-score"><strong id="homeMultiplier">1.0×</strong><span> per eligible game</span></div>
-                            <p>Complete lessons to increase your multiplier: 1 lesson → 1.1×, 3 → 1.2×, 5 → 1.3×, 8 → 1.4×, 11 → 1.5× max.</p>
-                        </article>
-
-                        <article class="streak-card">
-                            <div class="streak-card-heading"><div><h2>Your streak</h2></div><img src="icons/Streak Activated.png" alt=""></div>
-                            <div class="week-days" aria-label="This week's activity">
-                                <span><small>M</small><b>·</b></span>
-                                <span><small>T</small><b>·</b></span>
-                                <span><small>W</small><b>·</b></span>
-                                <span><small>T</small><b>·</b></span>
-                                <span><small>F</small><b>·</b></span>
-                                <span><small>S</small><b>·</b></span>
-                                <span><small>S</small><b>·</b></span>
-                            </div>
-                            <p class="streak-caption" id="streakCaption">Complete a lesson or game to start your streak.</p>
-                        </article>
-
-                        </aside>
-                    </section>
-                </section>
-
-                <section class="app-page" id="page-lessons" aria-labelledby="lessonsTitle" hidden>
-                    <div class="section-heading page-heading"><div><h1 id="lessonsTitle">Chemistry learning path</h1><p class="subheading">Follow each topic through five connected stages, from the first idea to mastery.</p></div></div>
-                    <div class="curriculum-course-progress">
-                        <div class="progress-label"><span>Course progress</span><strong id="curriculumProgressLabel">0 of 12 lessons complete</strong></div>
-                        <div class="progress-track" role="progressbar" aria-label="Course progress" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"><span id="curriculumProgressBar" style="width: 0%"></span></div>
-                    </div>
-                    <div class="curriculum-list" id="curriculumList" aria-live="polite"></div>
-                </section>
-
-                <section class="app-page learning-page" id="page-lesson" aria-labelledby="lessonTitle" hidden>
-                    <button class="lesson-back-link" id="lessonBackButton" type="button">← Topic path</button>
-                    <header class="lesson-header">
-                        <div>
-                            <p class="eyebrow" id="lessonTopicLabel">TOPIC 1</p>
-                            <h1 id="lessonTitle">Measurements</h1>
-                            <p id="lessonIntro" class="lesson-intro"></p>
-                        </div>
-                        <div class="lesson-progress-summary">
-                            <span id="lessonProgressLabel">0 of 5 stages complete</span>
-                            <div class="progress-track" role="progressbar" aria-label="Topic stage progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="lessonProgressTrack"><span id="lessonProgressBar"></span></div>
-                        </div>
-                    </header>
-                    <div class="lesson-layout">
-                        <nav class="lesson-section-nav" aria-label="Topic learning stages" id="lessonSectionNav"></nav>
-                        <article class="lesson-reading" id="lessonReading" aria-live="polite"></article>
-                    </div>
-                    <footer class="lesson-navigation">
-                        <button class="secondary-button" id="previousLessonSection" type="button">← Previous stage</button>
-                        <span id="lessonNavigationStatus" aria-live="polite"></span>
-                        <button class="primary-button" id="nextLessonSection" type="button">Continue →</button>
-                    </footer>
-                </section>
-
-                <section class="app-page" id="page-games" aria-labelledby="gamesTitle" hidden>
-                    <div class="section-heading page-heading">
-                        <div>
-                            <h1 id="gamesTitle">Practice</h1>
-                            <p class="subheading">Earn XP through verified game performance. Your lesson multiplier applies to eligible games; repeat-game XP reductions reset daily.</p>
-                        </div>
-                    </div>
-                    <div class="practice-grid games-grid">
-                        <a class="practice-card flash-card" href="crossword/example.html">
-                            <span class="practice-icon"><img src="icons/Games.png" alt=""></span><span><strong>Chemistry crossword</strong><small>Use clues from your class word bank</small></span><span class="card-arrow">→</span>
-                        </a>
-                        <a class="practice-card jeopardy-card" href="jeopardy/jeopardy.html">
-                            <span class="practice-icon"><img src="icons/Jeopardy.png" alt=""></span><span><strong>STEMChem Jeopardy</strong><small>Race across chemistry categories for points</small></span><span class="card-arrow">→</span>
-                        </a>
-                        <a class="practice-card puzzle-card" href="post-test/index.html">
-                            <span class="practice-icon" aria-hidden="true">📝</span><span><strong>Specialized Quiz</strong><small>30 questions · earn 1.5× base XP</small></span><span class="card-arrow">→</span>
-                        </a>
-                        <button class="practice-card puzzle-card" id="wordSprintButton" type="button">
-                            <span class="practice-icon" aria-hidden="true">⚡</span><span><strong>Word bank quiz</strong><small>Answer chemistry questions and track your score</small></span><span class="card-arrow">→</span>
-                        </button>
-                        <button class="practice-card flash-card" id="flashcardGameButton" type="button">
-                            <span class="practice-icon" aria-hidden="true">🗂️</span><span><strong>Flashcard shuffle</strong><small>Flip through terms from every unit</small></span><span class="card-arrow">→</span>
-                        </button>
-                    </div>
-                </section>
-
-                <section class="app-page" id="page-leaderboard" aria-labelledby="leaderboardTitle" hidden>
-                    <div class="section-heading page-heading">
-                        <div>
-                            <h1 id="leaderboardTitle">Class leaderboard</h1>
-                            <p class="subheading">Live class XP standings across lessons and verified games.</p>
-                        </div>
-                    </div>
-                    <article class="leaderboard-card">
-                        <div class="leaderboard-heading">
-                            <div>
-                                <h2>Class rankings</h2>
-                            </div>
-                            <span class="trophy" aria-hidden="true">🏆</span>
-                        </div>
-                        <p class="leaderboard-avatar-status" id="leaderboardAvatarStatus" aria-live="polite" hidden></p>
-                        <div class="leaderboard-podium" id="leaderboardPodium" aria-label="Top 3 chemists" hidden></div>
-                        <ol class="leaderboard-list" id="leaderboardList" aria-live="polite" hidden></ol>
-                        <div class="class-leaderboard-empty"><span aria-hidden="true">👩‍🔬</span><strong>Make it a team quest</strong><p>Connect your class roster to compete for XP and celebrate your top chemists.</p><small>Class rankings need shared class data.</small></div>
-                    </article>
-                </section>
-
-                <section class="app-page" id="page-dictionary" aria-labelledby="dictionaryTitle" hidden>
-                    <div class="section-heading page-heading"><div><h1 id="dictionaryTitle">Chemistry terms</h1></div></div>
-                    <div class="dictionary-lesson-nav" role="navigation" aria-label="Dictionary lessons">
-                        <button class="dictionary-nav-button" id="dictionaryPrevLesson" type="button" aria-label="Previous lesson">‹</button>
-                        <span class="dictionary-current-lesson" id="dictionaryCurrentLesson"></span>
-                        <button class="dictionary-nav-button" id="dictionaryNextLesson" type="button" aria-label="Next lesson">›</button>
-                    </div>
-                    <label class="dictionary-search" for="dictionarySearch">
-                        <span aria-hidden="true">⌕</span>
-                        <input id="dictionarySearch" type="search" placeholder="Search chemistry terms..." autocomplete="off">
-                    </label>
-                    <p class="dictionary-result-count" id="dictionaryResultCount" aria-live="polite"></p>
-                    <div class="dictionary-list" id="dictionaryList" aria-live="polite"></div>
-                </section>
-
-                <section class="app-page" id="page-profile" aria-labelledby="profilePageTitle" hidden>
-                    <div class="section-heading page-heading profile-page-heading">
-                        <div>
-                            <h1 id="profilePageTitle">Profile</h1>
-                            <p class="subheading">Manage your account details, progress summary, and display preferences.</p>
-                        </div>
-                        <button class="secondary-button profile-logout-button" id="profileLogoutButton" type="button">Log out</button>
-                    </div>
-                    <article class="profile-page-card">
-                        <div class="profile-page-avatar"><img class="profile-avatar-image" src="icons/Profile (Blue).png" alt=""></div>
-                        <div class="profile-page-copy">
-                            <div class="profile-page-name-row">
-                                <h2 id="profilePageName">Chemist</h2>
-                                <span class="profile-role-badge" id="profileRoleBadge" hidden>Student</span>
-                            </div>
-                            <p>Level <strong id="profilePageLevel">1</strong> explorer · <span id="profileLevelProgressText">0 / 100 XP to Level 2</span></p>
-                            <div class="progress-track profile-level-track" aria-hidden="true"><span id="profileLevelProgressBar" style="width: 0%"></span></div>
-                        </div>
-                    </article>
-                    <div class="profile-stats-grid">
-                        <article class="profile-stat-card"><span>⭐</span><strong id="profileXp">0 XP</strong><small>Total experience</small></article>
-                        <article class="profile-stat-card"><span>🔥</span><strong id="profileStreak">0 days</strong><small>Current streak</small></article>
-                        <article class="profile-stat-card"><span>📚</span><strong id="profileUnits">0 of 12</strong><small>Lessons completed</small></article>
-                        <article class="profile-stat-card"><span>✨</span><strong id="profileMultiplier">1.0×</strong><small>Game XP multiplier · lessons unlock up to 1.5×</small></article>
-                        <article class="profile-stat-card"><span>⏱️</span><strong id="profileScreenTime">0 min</strong><small>Screen time · visible only to you</small></article>
-                    </div>
-                    <div class="profile-forms-grid">
-                        <form class="password-change-form" id="displayNameForm">
-                            <h2>Change display name</h2>
-                            <label for="profileDisplayName">Display name</label>
-                            <input id="profileDisplayName" type="text" minlength="1" maxlength="60" autocomplete="nickname" required>
-                            <p id="displayNameFeedback" class="auth-feedback" aria-live="polite"></p>
-                            <button class="secondary-button" id="changeDisplayNameButton" type="submit">Save display name</button>
-                        </form>
-                        <form class="password-change-form" id="passwordChangeForm">
-                            <h2>Change password</h2>
-                            <label for="newPassword">New password</label>
-                            <input id="newPassword" type="password" minlength="6" maxlength="128" autocomplete="new-password" required>
-                            <p id="passwordChangeFeedback" class="auth-feedback" aria-live="polite"></p>
-                            <button class="secondary-button" id="changePasswordButton" type="submit">Update password</button>
-                        </form>
-                    </div>
-                    <article class="profile-preferences-card">
-                        <section class="profile-preferences" aria-labelledby="extendedDefinitionsTitle">
-                            <div>
-                                <h2 id="extendedDefinitionsTitle">Extended Definitions</h2>
-                                <p>Show longer, more detailed definitions alongside regular dictionary terms.</p>
-                            </div>
-                            <label class="preference-toggle" for="extendedDefinitionsToggle">
-                                <input id="extendedDefinitionsToggle" type="checkbox">
-                                <span class="preference-switch" aria-hidden="true"></span>
-                                <span class="preference-toggle-label">Enable extended definitions</span>
-                            </label>
-                            <p id="extendedDefinitionsFeedback" class="auth-feedback preference-feedback" aria-live="polite"></p>
-                        </section>
-                        <section class="profile-preferences" aria-labelledby="appearanceTitle">
-                            <div>
-                                <h2 id="appearanceTitle">Appearance</h2>
-                                <p>Your theme is saved on this device.</p>
-                            </div>
-                            <div class="theme-options" role="group" aria-label="Color theme">
-                                <button class="theme-option" type="button" data-theme-choice="light" aria-pressed="false">Light</button>
-                                <button class="theme-option" type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
-                                <button class="theme-option" type="button" data-theme-choice="system" aria-pressed="false">System</button>
-                            </div>
-                        </section>
-                        <section class="profile-preferences avatar-preferences" aria-labelledby="avatarTitle">
-                            <div>
-                                <h2 id="avatarTitle">Profile picture</h2>
-                                <p>Choose an avatar or upload a square-cropped picture. Your choice is shared with classmates on the leaderboard.</p>
-                            </div>
-                            <div class="avatar-picker" id="avatarPicker" role="group" aria-label="Choose a profile picture">
-                                <button class="avatar-choice" type="button" data-avatar-src="icons/Profile (Blue).png" aria-label="Blue avatar" aria-pressed="false"><img src="icons/Profile (Blue).png" alt=""></button>
-                                <button class="avatar-choice" type="button" data-avatar-src="icons/Profile (Green).png" aria-label="Green avatar" aria-pressed="false"><img src="icons/Profile (Green).png" alt=""></button>
-                                <button class="avatar-choice" type="button" data-avatar-src="icons/Profile (Orange).png" aria-label="Orange avatar" aria-pressed="false"><img src="icons/Profile (Orange).png" alt=""></button>
-                                <button class="avatar-choice" type="button" data-avatar-src="icons/Profile (Pink).png" aria-label="Pink avatar" aria-pressed="false"><img src="icons/Profile (Pink).png" alt=""></button>
-                                <button class="avatar-choice" type="button" data-avatar-src="icons/Profile (Purple).png" aria-label="Purple avatar" aria-pressed="false"><img src="icons/Profile (Purple).png" alt=""></button>
-                                <button class="avatar-choice" type="button" data-avatar-src="icons/Profile (Red).png" aria-label="Red avatar" aria-pressed="false"><img src="icons/Profile (Red).png" alt=""></button>
-                                <label class="avatar-upload-button" for="profileAvatarUpload">Upload a picture</label>
-                                <input id="profileAvatarUpload" class="avatar-upload-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
-                                <button class="secondary-button avatar-reset-button" id="resetProfileAvatarButton" type="button">Reset</button>
-                            </div>
-                            <p class="avatar-feedback" id="avatarFeedback" aria-live="polite"></p>
-                        </section>
-                    </article>
-                </section>
-
-                <section class="app-page" id="page-notice-board" aria-labelledby="noticeBoardTitle" hidden>
-                    <div class="section-heading page-heading">
-                        <div>
-                            <h1 id="noticeBoardTitle">Notice board</h1>
-                            <p class="subheading">Updates and announcements from your chemistry class.</p>
-                        </div>
-                    </div>
-                    <p class="notice-board-feedback" id="noticeBoardFeedback" aria-live="polite"></p>
-                    <section class="notice-admin-tools" id="noticeAdminTools" aria-labelledby="noticeFormHeading" hidden>
-                        <h2 id="noticeFormHeading">Post an update</h2>
-                        <form class="notice-form" id="noticeForm">
-                            <input id="noticeId" type="hidden">
-                            <label class="notice-form-field" for="noticeTitle">Title
-                                <input id="noticeTitle" type="text" maxlength="200" required>
-                            </label>
-                            <label class="notice-form-field notice-form-field-wide" for="noticeContent">Message
-                                <textarea id="noticeContent" rows="5" maxlength="5000" required></textarea>
-                            </label>
-                            <label class="notice-form-field" for="noticeAudience">Audience
-                                <select id="noticeAudience">
-                                    <option value="all">Everyone</option>
-                                    <option value="students">Students</option>
-                                    <option value="admins">Admins</option>
-                                </select>
-                            </label>
-                            <label class="notice-form-field" for="noticeExpiresAt">Optional expiry
-                                <input id="noticeExpiresAt" type="datetime-local">
-                            </label>
-                            <label class="notice-active-toggle" for="noticeIsActive">
-                                <input id="noticeIsActive" type="checkbox" checked>
-                                Publish this notice
-                            </label>
-                            <div class="notice-form-actions notice-form-field-wide">
-                                <button class="primary-button" id="saveNoticeButton" type="submit">Publish notice</button>
-                                <button class="secondary-button" id="cancelNoticeEditButton" type="button" hidden>Cancel edit</button>
-                            </div>
-                        </form>
-                    </section>
-                    <div class="notices-list" id="noticesList" aria-live="polite"></div>
-                </section>
-
-                <section class="app-page" id="page-admin" aria-labelledby="adminTitle" hidden>
-                    <div class="section-heading page-heading">
-                        <div><h1 id="adminTitle">Student accounts</h1><p class="subheading">Manage accounts and monitor student sign-in activity.</p></div>
-                    </div>
-                    <section class="admin-settings" aria-labelledby="adminSettingsTitle">
-                        <div class="admin-settings-heading">
-                            <img src="icons/Settings.png" alt="">
-                            <div><h2 id="adminSettingsTitle">Settings</h2><p>Choose whether interface sound effects play on this device.</p></div>
-                        </div>
-                        <label class="admin-setting-toggle" for="soundEffectsToggle">
-                            <input id="soundEffectsToggle" type="checkbox">
-                            <span>Enable sound effects</span>
-                        </label>
-                        <p class="admin-settings-feedback" id="adminSettingsFeedback" aria-live="polite"></p>
-                    </section>
-                    <form class="admin-create-form" id="adminCreateForm">
-                        <label for="newStudentId">Student ID / username
-                            <input id="newStudentId" name="studentId" type="text" minlength="3" maxlength="32" autocomplete="off" required>
-                        </label>
-                        <label for="newDisplayName">Assigned display name
-                            <input id="newDisplayName" name="displayName" type="text" minlength="1" maxlength="60" autocomplete="off" required>
-                        </label>
-                        <label for="newTemporaryPassword">Temporary password (6–128 characters)
-                            <input id="newTemporaryPassword" name="temporaryPassword" type="password" minlength="6" maxlength="128" autocomplete="new-password" required>
-                        </label>
-                        <button class="primary-button" id="createStudentButton" type="submit">Create student account</button>
-                    </form>
-                    <p class="admin-feedback" id="adminFeedback" aria-live="polite"></p>
-                    <div class="admin-presence-legend" aria-label="Sign-in status key">
-                        <span><span class="admin-presence-indicator admin-presence-online" aria-hidden="true"></span>Active now</span>
-                        <span><span class="admin-presence-indicator admin-presence-offline" aria-hidden="true"></span>Logged in before</span>
-                        <span><span class="admin-presence-indicator admin-presence-never" aria-hidden="true"></span>Never logged in</span>
-                    </div>
-                    <div class="admin-roster-wrap">
-                        <table class="admin-roster">
-                            <thead><tr><th>Student</th><th>Account</th><th>Login status</th><th>XP</th><th>Screen time</th><th>Progress</th><th>Actions</th></tr></thead>
-                            <tbody id="adminRosterBody"></tbody>
-                        </table>
-                    </div>
-                    <button class="secondary-button" id="syncQuestionBankButton" type="button">Initialize / refresh game question bank</button>
-                    <p class="admin-help">Temporary passwords should be shared privately. The question bank is copied from the game’s public chemistry word list; this does not contain student data.</p>
-                </section>
-
-                <footer class="footer-note">STEMChem <span aria-hidden="true">·</span> Chemistry for curious minds</footer>
-            </div>
-        </main>
-    </div>
-
-    <dialog class="lesson-dialog" id="lessonDialog" aria-labelledby="dialogTitle">
-        <form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form>
-        <div class="dialog-bubble" aria-hidden="true">⚛</div>
-        <p class="eyebrow" id="dialogEyebrow">UNIT WORD BANK</p>
-        <h2 id="dialogTitle">Measurements</h2>
-        <div id="flashcardPanel">
-            <div class="vocabulary-card">
-                <span class="vocabulary-label" id="wordTopic"></span>
-                <strong id="wordTerm"></strong>
-                <p id="wordClue" hidden></p>
-                <span class="word-counter" id="wordCounter"></span>
-            </div>
-            <div class="flashcard-controls">
-                <button class="secondary-button" id="previousWordButton" type="button">← Previous</button>
-                <button class="secondary-button" id="flipWordButton" type="button">Show definition</button>
-                <button class="secondary-button" id="nextWordButton" type="button">Next →</button>
-            </div>
-            <button class="primary-button dialog-continue" id="startTopicChallenge" type="button">Start unit challenge <span aria-hidden="true">→</span></button>
-        </div>
-        <div class="challenge-panel" id="challengePanel" hidden>
-            <div class="quiz-progress">
-                <span id="quizProgressLabel">QUESTION 1</span>
-                <strong id="quizScoreLabel">0 correct</strong>
-                <div class="quiz-progress-track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="quizProgressTrack"><span id="quizProgressBar"></span></div>
-            </div>
-            <p class="dialog-question" id="challengePrompt"></p>
-            <div class="answer-list" id="challengeAnswers"></div>
-            <p class="answer-feedback" id="quizFeedback" aria-live="polite"></p>
-            <button class="primary-button dialog-continue" id="quizContinueButton" type="button" hidden>Continue <span aria-hidden="true">→</span></button>
-        </div>
-    </dialog>
-
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
-    <script src="supabase-config.js"></script>
-    <script src="wordbank/measurements.js?v=20261115"></script>
-    <script src="wordbank/atomic-structure.js?v=20261115"></script>
-    <script src="wordbank/periodic-table.js?v=20261115"></script>
-    <script src="wordbank/chemical-bonding.js?v=20261115"></script>
-    <script src="wordbank/imf.js?v=20261115"></script>
-    <script src="wordbank/states-of-matter.js?v=20261115"></script>
-    <script src="wordbank/chemical-equations.js?v=20261115"></script>
-    <script src="wordbank/chemical-reactions.js?v=20261115"></script>
-    <script src="wordbank/gas-laws.js?v=20261115"></script>
-    <script src="wordbank/solutions.js?v=20261115"></script>
-    <script src="wordbank/acids-and-bases.js?v=20261115"></script>
-    <script src="wordbank/thermochemistry.js?v=20261115"></script>
-    <script src="wordbank/general-chemistry.js?v=20261115"></script>
-    <script src="wordbank/index.js?v=20261115"></script>
-    <script src="dictionary-extra.js"></script>
-    <script src="lessons/curriculum.js"></script>
-    <script src="lessons/learning-ui.js?v=20261201"></script>
-    <script src="app-audio.js"></script>
-    <script src="secure-app.js?v=20261205"></script>
-    <script src="script.js?v=20261205"></script>
+    <script src="../supabase-config.js"></script>
+    <script src="../secure-app.js?v=20261205"></script>
+    <script src="post-test.js?v=20261205"></script>
 </body>
 </html>
