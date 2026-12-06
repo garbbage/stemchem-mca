@@ -283,7 +283,7 @@ async function startCrosswordSession(entries, buildToken){
         if(sessionResult.error) throw sessionResult.error;
         if(!sessionResult.data.session){
             document.getElementById("checkAnswers").disabled = false;
-            status.textContent = "Crossword ready. Sign in to StemChem to save game rewards; answer checking remains available here.";
+            status.textContent = "Crossword ready. Sign in to STEMChem to save game rewards; answer checking remains available here.";
             return;
         }
         var secureProfile = null;
@@ -294,7 +294,7 @@ async function startCrosswordSession(entries, buildToken){
             function(message){ secureAuthError = message; }
         );
         if(!secureProfile){
-            throw new Error(secureAuthError || "Sign in to STEMCHEM before playing this crossword.");
+            throw new Error(secureAuthError || "Sign in to STEMChem before playing this crossword.");
         }
         window.chemSecureApp.startScreenTimeTracking();
         var result = await crosswordSupabase.functions.invoke("quiz", {
@@ -779,7 +779,7 @@ function addLegendToPage(groups){
 
 <body>
     <main>
-        <a class="back-link" href="../index.html#games">← Back to StemChem</a>
+        <a class="back-link" href="../index.html#games">← Back to STEMChem</a>
         <h1>Chemistry Crossword</h1>
         <div class="theme-options" role="group" aria-label="Color theme">
             <button class="theme-option" type="button" data-theme-choice="light" aria-pressed="false">Light</button>
