@@ -28,7 +28,7 @@ async function ensureSignedIn() {
             (message) => { authError = message; }
         ).then(() => {
             if (!profile) {
-                throw new Error(authError || "Sign in to STEMCHEM before starting this quiz.");
+                throw new Error(authError || "Sign in to STEMChem before starting this quiz.");
             }
             window.chemSecureApp.startScreenTimeTracking();
         }).catch((error) => {
@@ -162,7 +162,7 @@ function showResults(finalResult) {
     document.getElementById("resultXp").textContent =
         `You earned ${finalResult.awardedXp} XP · 1.5× Specialized Quiz bonus`;
     document.getElementById("resultTotalXp").textContent =
-        `Your STEMCHEM total is now ${finalResult.progress.total_xp} XP.`;
+        `Your STEMChem total is now ${finalResult.progress.total_xp} XP.`;
 
     const sectionContainer = document.getElementById("sectionResults");
     sectionContainer.replaceChildren();
@@ -243,7 +243,7 @@ async function startGame() {
             ? "Sign in to play"
             : "Could not start the quiz";
         document.getElementById("errorMessage").textContent = error.message.includes("Sign in")
-            ? "Sign in to STEMCHEM first so this game can verify your answers and award XP."
+            ? "Sign in to STEMChem first so this game can verify your answers and award XP."
             : error.message;
     }
 }
