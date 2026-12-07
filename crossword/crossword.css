@@ -514,3 +514,14 @@ main {
         height: 28px;
     }
 }
+
+@media (max-width: 760px), (pointer: coarse) {
+    .mobile-keyboard {
+        display: flex;
+    }
+
+    .keyboard-key {
+        min-height: 48px;
+        font-size: 17px;
+    }
+}

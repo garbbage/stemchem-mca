@@ -9,8 +9,8 @@
 <script src="../app-audio.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
 <script src="../supabase-config.js"></script>
-<script src="../secure-app.js?v=20261205"></script>
-<link rel="stylesheet" href="crossword.css?v=20261116" />
+<script src="../secure-app.js?v=20261207"></script>
+<link rel="stylesheet" href="crossword.css?v=20261207" />
 <script type="text/javascript" src="crossword.js"></script>
 <script type="text/javascript" src="../wordbank/acids-and-bases.js"></script>
 <script type="text/javascript" src="../wordbank/atomic-structure.js"></script>
@@ -711,13 +711,14 @@ function showCrosswordResults(result, rewarded){
     var results = document.getElementById("crosswordResults");
     var review = document.getElementById("crosswordReview");
     var multiplier = Number(result.multiplier || 1).toFixed(1);
+    var crosswordMultiplier = Number(result.crosswordMultiplier || 1).toFixed(1);
     var xp = Number(result.awardedXp) || 0;
     document.getElementById("resultSummary").textContent =
         (rewarded ? "Server verified " : "You solved ") +
         result.score + " of " + result.total + " words." +
         (rewarded
             ? (xp > 0
-                ? " You earned +" + xp + " XP at " + multiplier + "×."
+                ? " You earned +" + xp + " XP at " + multiplier + "× lesson × " + crosswordMultiplier + "× crossword."
                 : " This result earned 0 XP; check your answers or try a different game.")
             : " This local practice result was not saved for XP.");
     review.replaceChildren();
