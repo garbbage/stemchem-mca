@@ -8,7 +8,9 @@
     const preferenceKey = "stemchem-jeopardy-audio";
     const state = { score: 0, correct: 0, incorrect: 0, unanswered: 0, completed: 0, active: null };
     const completed = new Set();
-    const soloSelections = new Map();
+    let soloQuestions = [];
+    let soloSessionId = null;
+    let soloAward = null;
     const pvp = { matchId: null, matchStatus: null, state: null, userId: null, playerSlot: null, profile: null };
     let timerId = null;
     let holdInterval = null;
@@ -19,8 +21,14 @@
     let pvpClockTimer = null;
     let pvpSyncBusy = false;
     let soloQuestionsLoading = false;
+    let soloSelectionPending = false;
+    let soloAnswerPending = false;
     let unsubscribeMatch = null;
     let secondsLeft = 30;
+    let pvpPickDeadline = null;
+    let pvpPickTurnKey = null;
+    let pvpPickActionBusy = false;
+    let authReady = null;
 
     const music = new Audio("../sfx/choice1.mov");
     music.loop = true;
@@ -51,7 +59,10 @@
         opponentName: document.getElementById("opponentName"),
         opponentScore: document.getElementById("opponentScore"),
         boardElement: document.getElementById("jeopardyBoard"),
+        boardError: document.getElementById("boardGameError"),
         remaining: document.getElementById("remainingCount"),
+        cluePickClock: document.getElementById("cluePickClock"),
+        cluePickTime: document.getElementById("cluePickTime"),
         category: document.getElementById("questionCategory"),
         points: document.getElementById("questionPoints"),
         clue: document.getElementById("questionClue"),
@@ -61,6 +72,8 @@
         input: document.getElementById("answerInput"),
         submit: document.getElementById("submitAnswerButton"),
         result: document.getElementById("answerResult"),
+        soloError: document.getElementById("soloError"),
+        soloXpAward: document.getElementById("soloXpAward"),
         resultLabel: document.getElementById("resultLabel"),
         correctAnswer: document.getElementById("correctAnswerText"),
         continue: document.getElementById("continueButton"),
@@ -116,48 +129,8 @@
         }
     }
 
-    function normalizeAnswer(value) {
-        return String(value || "")
-            .toLowerCase()
-            .normalize("NFKC")
-            .replace(/[^a-z0-9]+/g, " ")
-            .trim()
-            .replace(/\s+/g, " ");
-    }
-
-    function questionsFor(category) {
-        return (window.JEOPARDY_QUESTIONS && window.JEOPARDY_QUESTIONS[category]) || [];
-    }
-
-    function loadSoloQuestions() {
-        const scripts = {
-            "Atomic Structure": "atomic-structure.js",
-            "Periodic Table": "periodic-table.js",
-            "Chemical Bonding": "chemical-bonding.js",
-            "Chemical Reactions": "chemical-reactions.js",
-            "Acids and Bases": "acids-and-bases.js"
-        };
-        return Promise.all(categories.map((category) => new Promise((resolve, reject) => {
-            if (questionsFor(category).length) {
-                resolve();
-                return;
-            }
-            const script = document.createElement("script");
-            script.src = `qna/${scripts[category]}`;
-            script.onload = resolve;
-            script.onerror = () => reject(new Error(`Could not load ${category} questions.`));
-            document.head.appendChild(script);
-        })));
-    }
-
     function getQuestion(category, pointValue) {
-        const key = `${category}:${pointValue}`;
-        if (soloSelections.has(key)) return soloSelections.get(key);
-        const choices = questionsFor(category).filter((question) => question.points === pointValue);
-        if (!choices.length) return null;
-        const question = choices[Math.floor(Math.random() * choices.length)];
-        soloSelections.set(key, question);
-        return question;
+        return soloQuestions.find((question) => question.category === category && question.points === pointValue) || null;
     }
 
     function startMusic() {
@@ -307,14 +280,29 @@
         if (roundTitle) roundTitle.textContent = "The board";
     }
 
-    function openQuestion(category, pointValue) {
+    async function openQuestion(category, pointValue) {
         const question = getQuestion(category, pointValue);
         const key = `${category}:${pointValue}`;
-        if (!question || completed.has(key)) return;
+        if (!question || completed.has(key) || soloSelectionPending) return;
+        soloSelectionPending = true;
+        try {
+            await window.chemSecureApp.jeopardySoloAction("select", {
+                sessionId: soloSessionId,
+                position: question.position
+            });
+        } catch (error) {
+            elements.boardError.textContent = error.message;
+            elements.boardError.hidden = false;
+            return;
+        } finally {
+            soloSelectionPending = false;
+        }
         state.active = { category, pointValue, question, key };
         elements.category.textContent = category;
         elements.points.textContent = `$${pointValue.toLocaleString("en-US")}`;
         elements.clue.textContent = question.clue;
+        elements.boardError.hidden = true;
+        elements.soloError.hidden = true;
         elements.input.value = "";
         elements.input.disabled = false;
         elements.submit.disabled = false;
@@ -361,49 +349,61 @@
         elements.ring.style.stroke = secondsLeft <= 5 ? "#f0b45a" : "#86c9bd";
     }
 
-    function endQuestion(timedOut) {
-        if (!state.active) return;
+    async function endQuestion(timedOut) {
+        if (!state.active || soloAnswerPending) return;
         stopTimer();
         const active = state.active;
         if (completed.has(active.key)) return;
-        completed.add(active.key);
-        state.completed += 1;
+        soloAnswerPending = true;
         elements.input.disabled = true;
         elements.submit.disabled = true;
-        const alternatives = active.question.possibleAnswers || [];
-        const correct = !timedOut && alternatives.some((answer) => normalizeAnswer(answer) === normalizeAnswer(elements.input.value));
-        if (timedOut) {
-            state.unanswered += 1;
-            sfx("closeMenu");
-        } else if (correct) {
-            state.correct += 1;
-            state.score += active.pointValue;
-            sfx("correctAnswer");
-        } else {
-            state.incorrect += 1;
-            state.score -= active.pointValue;
-            sfx("wrongAnswer");
-        }
-        elements.headerScore.textContent = String(state.score);
-        elements.resultLabel.textContent = timedOut ? "Time expired" : correct ? "Correct" : "Incorrect";
-        elements.correctAnswer.textContent = alternatives[0] ? `Correct answer: ${alternatives[0]}` : "";
-        elements.result.hidden = false;
-        if (state.completed >= categories.length * points.length) {
-            elements.continue.textContent = "View final score →";
+        try {
+            const result = await window.chemSecureApp.jeopardySoloAction("answer", {
+                sessionId: soloSessionId,
+                position: active.question.position,
+                answer: timedOut ? "" : elements.input.value
+            });
+            completed.add(active.key);
+            state.completed = completed.size;
+            state.score = result.score;
+            state.correct = result.correctCount;
+            state.incorrect = result.incorrectCount;
+            state.unanswered = result.unansweredCount;
+            soloAward = result.award || soloAward;
+            elements.headerScore.textContent = String(state.score);
+            elements.resultLabel.textContent = result.timedOut ? "Time expired" : result.correct ? "Correct" : "Incorrect";
+            elements.correctAnswer.textContent = result.correctAnswer ? `Correct answer: ${result.correctAnswer}` : "";
+            elements.result.hidden = false;
+            if (result.timedOut) {
+                sfx("closeMenu");
+            } else {
+                sfx(result.correct ? "correctAnswer" : "wrongAnswer");
+            }
+            if (state.completed >= categories.length * points.length) {
+                elements.continue.textContent = "View final score →";
+            }
+        } catch (error) {
+            elements.soloError.textContent = error.message;
+            elements.soloError.hidden = false;
+            elements.input.disabled = false;
+            elements.submit.disabled = false;
+        } finally {
+            soloAnswerPending = false;
         }
     }
 
     async function ensureSignedIn() {
         if (!window.chemSecureApp || !window.chemSecureApp.isConfigured()) {
-            throw new Error("PvP requires a configured Chem Game account. Return to the app and sign in first.");
+            throw new Error("Jeopardy XP requires a configured Chem Game account. Return to the app and sign in first.");
         }
+        if (authReady) await authReady;
         await window.chemSecureApp.start(
             (profile) => { pvp.profile = profile; pvp.userId = profile.id; },
             () => { pvp.profile = null; pvp.userId = null; },
             (message) => { pvp.profile = null; pvp.userId = null; pvp.authError = message; }
         );
         if (!pvp.profile || !pvp.userId) {
-            throw new Error(pvp.authError || "Sign in to Chem Game before entering PvP matchmaking.");
+            throw new Error(pvp.authError || "Sign in to Chem Game before starting Jeopardy.");
         }
         window.chemSecureApp.startScreenTimeTracking();
     }
@@ -444,6 +444,7 @@
                 document.getElementById("roundTitle").textContent.startsWith("Game starts in ")) {
                 renderPvpBoard();
             }
+            updatePvpPickTimer();
             updatePvpTimer();
         }, 250);
     }
@@ -599,6 +600,20 @@
         const gameStarting = stateNow.start_at && Date.parse(stateNow.start_at) > Date.now();
         const nextTurn = stateNow.next_turn || "one";
         const isMyTurn = nextTurn === pvp.playerSlot;
+        const canPickClue = !gameStarting && !stateNow.active && isMyTurn;
+        if (canPickClue) {
+            const turnKey = `${pvp.matchId}:${nextTurn}:${done.length}`;
+            if (turnKey !== pvpPickTurnKey) {
+                pvpPickTurnKey = turnKey;
+                pvpPickDeadline = Date.now() + 30000;
+            }
+            elements.cluePickClock.hidden = false;
+        } else {
+            pvpPickTurnKey = null;
+            pvpPickDeadline = null;
+            elements.cluePickClock.hidden = true;
+            elements.cluePickClock.classList.remove("is-urgent");
+        }
 
         categories.forEach((category) => {
             const heading = document.createElement("div");
@@ -728,6 +743,43 @@
         }
     }
 
+    function updatePvpPickTimer() {
+        if (elements.board.hidden || pvp.matchStatus !== "in_progress" ||
+            !pvp.state || pvp.state.active || pvpPickDeadline === null) return;
+        const remaining = Math.max(0, Math.ceil((pvpPickDeadline - Date.now()) / 1000));
+        elements.cluePickTime.textContent = String(remaining);
+        elements.cluePickClock.classList.toggle("is-urgent", remaining <= 5);
+        if (remaining > 0 || pvpPickActionBusy) return;
+
+        const answered = Array.isArray(pvp.state.answered_positions) ? pvp.state.answered_positions : [];
+        const available = Array.from({ length: 25 }, (_, position) => position)
+            .filter((position) => !answered.includes(position));
+        if (!available.length) return;
+        const position = available[Math.floor(Math.random() * available.length)];
+        selectPvpClue(position, true);
+    }
+
+    async function selectPvpClue(position, automatic = false) {
+        if (pvpPickActionBusy || !pvp.matchId) return;
+        pvpPickActionBusy = true;
+        pvpPickDeadline = null;
+        elements.cluePickTime.textContent = automatic ? "…" : "—";
+        try {
+            const response = await pvpAction("select", { matchId: pvp.matchId, position });
+            elements.boardError.hidden = true;
+            if (response.state?.active) sfx("openMenu");
+        } catch (error) {
+            showMatchError(error.message);
+            elements.boardError.textContent = error.message;
+            elements.boardError.hidden = false;
+            if (pvp.matchStatus === "in_progress" && !pvp.state?.active) {
+                pvpPickDeadline = Date.now() + 30000;
+            }
+        } finally {
+            pvpPickActionBusy = false;
+        }
+    }
+
     function renderPvpResults() {
         stopPvpPolling();
         stopMusic();
@@ -776,26 +828,42 @@
         }
     }
 
-    document.getElementById("startGameButton").addEventListener("click", async () => {
+    async function startSoloGame() {
         if (soloQuestionsLoading) return;
         soloQuestionsLoading = true;
-        document.getElementById("startGameButton").disabled = true;
         try {
-            await loadSoloQuestions();
+            await ensureSignedIn();
+            const response = await window.chemSecureApp.jeopardySoloAction("start");
+            soloSessionId = response.sessionId;
+            soloQuestions = response.questions;
+            soloAward = null;
+            completed.clear();
+            state.score = 0;
+            state.correct = 0;
+            state.incorrect = 0;
+            state.unanswered = 0;
+            state.completed = 0;
+            state.active = null;
+            elements.soloXpAward.hidden = true;
+            elements.soloError.hidden = true;
+            elements.boardError.hidden = true;
+            resetHeaderForSolo();
+            sfx("openMenu");
+            startMusic();
+            configureHoldActions();
+            showOnly(elements.board);
+            renderBoard();
         } catch (error) {
             document.getElementById("introDialogue").textContent = error.message;
-            document.getElementById("startGameButton").disabled = false;
+        } finally {
             soloQuestionsLoading = false;
-            return;
         }
-        resetHeaderForSolo();
-        sfx("openMenu");
-        startMusic();
-        configureHoldActions();
-        showOnly(elements.board);
-        renderBoard();
+    }
+
+    document.getElementById("startGameButton").addEventListener("click", async () => {
+        document.getElementById("startGameButton").disabled = true;
+        await startSoloGame();
         document.getElementById("startGameButton").disabled = false;
-        soloQuestionsLoading = false;
     });
 
     document.getElementById("pvpModeButton").addEventListener("click", async () => {
@@ -838,18 +906,10 @@
         if (!tile || tile.disabled) return;
         sfx("selectAnswer");
         if (pvp.matchStatus === "in_progress" && pvp.matchId) {
-            try {
-                const response = await pvpAction("select", {
-                    matchId: pvp.matchId,
-                    position: Number(tile.dataset.position)
-                });
-                if (response.state?.active) sfx("openMenu");
-            } catch (error) {
-                showMatchError(error.message);
-            }
+            await selectPvpClue(Number(tile.dataset.position));
             return;
         }
-        openQuestion(tile.dataset.category, Number(tile.dataset.points));
+        await openQuestion(tile.dataset.category, Number(tile.dataset.points));
     });
 
     elements.buzzButton.addEventListener("click", async () => {
@@ -910,8 +970,20 @@
         }
     });
 
-    function finishGame(title = "Final score") {
+    function formatSoloAward(award) {
+        return `Base ${award.baseXp} × 2.5 solo × ${award.lessonMultiplier} lesson × ${award.repeatMultiplier} repeat = ${award.awardedXp} XP earned`;
+    }
+
+    async function finishGame(title = "Final score") {
         stopTimer();
+        let finishError = null;
+        if (soloSessionId) {
+            try {
+                await window.chemSecureApp.jeopardySoloAction("finish", { sessionId: soloSessionId });
+            } catch (error) {
+                finishError = error.message;
+            }
+        }
         stopMusic();
         showOnly(elements.final);
         document.getElementById("finalEyebrow").textContent = title === "You gave up" ? "GAME ENDED" : "GAME COMPLETE";
@@ -921,25 +993,23 @@
         document.getElementById("incorrectCount").textContent = String(state.incorrect);
         document.getElementById("unansweredCount").textContent = String(state.unanswered);
         document.getElementById("completedCount").textContent = String(state.completed);
+        if (soloAward) {
+            elements.soloXpAward.textContent = formatSoloAward(soloAward);
+            elements.soloXpAward.hidden = false;
+        } else if (title === "You gave up") {
+            elements.soloXpAward.textContent = "Finish all 25 clues to earn Jeopardy XP.";
+            elements.soloXpAward.hidden = false;
+        }
+        if (finishError) {
+            elements.soloXpAward.textContent = `Could not save your game: ${finishError}`;
+            elements.soloXpAward.hidden = false;
+        }
         sfx("completeLesson");
     }
 
     document.getElementById("playAgainButton").addEventListener("click", () => {
         stopTimer();
-        completed.clear();
-        soloSelections.clear();
-        state.score = 0;
-        state.correct = 0;
-        state.incorrect = 0;
-        state.unanswered = 0;
-        state.completed = 0;
-        state.active = null;
-        document.getElementById("finalTitle").textContent = "Final score";
-        configureHoldActions();
-        resetHeaderForSolo();
-        renderBoard();
-        showOnly(elements.board);
-        startMusic();
+        startSoloGame();
     });
 
     document.getElementById("settingsButton").addEventListener("click", () => {
@@ -983,5 +1053,5 @@
 
     renderBoard();
     startPvpClock();
-    initializeAuth();
+    authReady = initializeAuth();
 })();

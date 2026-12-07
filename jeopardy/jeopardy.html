@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>STEMChem Jeopardy</title>
     <link rel="icon" href="../icons/Jeopardy.png">
-    <link rel="stylesheet" href="jeopardy.css">
+    <link rel="stylesheet" href="jeopardy.css?v=20261207">
     <script src="../theme.js"></script>
     <script src="../app-audio.js"></script>
 </head>
@@ -66,11 +66,12 @@
                         <div class="podium-screen">
                             <div class="podium-icon" aria-hidden="true">🎯</div>
                             <h2>Solo Contestant</h2>
-                            <p class="podium-summary">Tackle the full 25-clue board at your own pace against the studio timer.</p>
+                            <p class="podium-summary">Sign in to tackle the full 25-clue board and earn verified solo XP.</p>
                             <div class="podium-specs">
                                 <span>5 Categories</span>
                                 <span>$200 – $1000 Clues</span>
-                                <span>30s Clue Clock</span>
+                                <span>30s Answer Clock</span>
+                                <span>Sign in to earn XP</span>
                             </div>
                         </div>
                         <button class="start-button podium-btn" id="startGameButton" type="button">
@@ -86,10 +87,11 @@
                         <div class="podium-screen">
                             <div class="podium-icon" aria-hidden="true">⚡</div>
                             <h2>2-Player PvP</h2>
-                            <p class="podium-summary">Face a live challenger. Buzz in fast, steal missed clues, and earn verified match XP.</p>
+                            <p class="podium-summary">Face a live challenger. Pick clues before time runs out, buzz in fast, and earn verified match XP.</p>
                             <div class="podium-specs">
                                 <span>Realtime Buzzer</span>
                                 <span>Steal Turns</span>
+                                <span>30s Clue Clock</span>
                                 <span>Leaderboard XP</span>
                             </div>
                         </div>
@@ -134,6 +136,9 @@
                 </div>
                 <div class="board-toolbar-actions">
                     <div class="round-progress"><span id="remainingCount">25</span><small>clues left</small></div>
+                    <div class="score-chip clue-pick-clock" id="cluePickClock" hidden aria-live="polite">
+                        <span>Pick a clue</span><strong id="cluePickTime">30</strong>
+                    </div>
                     <div class="hold-action-group">
                         <button class="hold-action-button" id="boardHoldAction" type="button" aria-describedby="boardHoldStatus">
                             <span class="hold-action-label">Hold for 5 seconds to give up</span>
@@ -142,6 +147,7 @@
                     </div>
                 </div>
             </div>
+            <p class="board-game-error" id="boardGameError" role="status" hidden></p>
             <p class="board-scroll-hint">Swipe to see all five categories</p>
             <div class="board-wrap">
                 <div class="jeopardy-board" id="jeopardyBoard" aria-label="Jeopardy game board"></div>
@@ -174,6 +180,7 @@
                         <button class="submit-button" id="submitAnswerButton" type="submit">Submit</button>
                     </div>
                 </form>
+                <p class="solo-error" id="soloError" role="status" hidden></p>
                 <div class="hold-action-group question-hold-action">
                     <button class="hold-action-button" id="questionHoldAction" type="button" aria-describedby="questionHoldStatus">
                         <span class="hold-action-label">Hold for 5 seconds to give up</span>
@@ -213,6 +220,7 @@
                 <div><strong id="unansweredCount">0</strong><span>Unanswered</span></div>
                 <div><strong id="completedCount">0</strong><span>Completed</span></div>
             </div>
+            <p class="solo-xp-award" id="soloXpAward" role="status" hidden></p>
             <div class="final-actions">
                 <button class="secondary-button" id="playAgainButton" type="button">Play again</button>
                 <a class="start-button" href="../index.html#games">Exit game</a>
@@ -232,7 +240,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
     <script src="../supabase-config.js"></script>
-    <script src="../secure-app.js?v=20261205"></script>
-    <script src="jeopardy.js?v=20261205"></script>
+    <script src="../secure-app.js?v=20261207"></script>
+    <script src="jeopardy.js?v=20261207"></script>
 </body>
 </html>

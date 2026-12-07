@@ -23,6 +23,9 @@ button, input { font: inherit; }
 .score-chip span, .score-chip strong { display: block; }
 .score-chip span { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
 .score-chip strong { font-size: 24px; color: var(--ocean); }
+.clue-pick-clock { min-width: 90px; text-align: center; padding: 8px 12px; border-radius: 8px; background: rgba(240,180,90,.18); }
+.clue-pick-clock strong { font-size: 22px; }
+.clue-pick-clock.is-urgent strong { color: #b74932; }
 .icon-button, .dialog-close { width: 42px; height: 42px; border: 0; border-radius: 50%; background: white; color: var(--ink); cursor: pointer; box-shadow: 0 4px 16px rgba(18,56,73,.12); }
 /* TV Studio Lobby & Broadcast Influences */
 .tv-studio-lobby {
@@ -420,6 +423,8 @@ button, input { font: inherit; }
 .round-progress span, .round-progress small { display: block; }
 .round-progress span { font-size: 28px; font-weight: 900; color: var(--ocean); }
 .round-progress small { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+.board-game-error { max-width: 1500px; margin: -8px auto 12px; color: #a53d2c; font-weight: 800; }
+.solo-error { max-width: 680px; margin: 12px auto 0; color: #ffd2c9; font-weight: 700; text-align: left; }
 .board-scroll-hint { display: none; max-width: 1500px; margin: -8px auto 10px; color: rgba(255,255,255,.75); font-size: 12px; }
 .board-wrap { max-width: 1500px; margin: auto; overflow-x: auto; padding: 2px; }
 .jeopardy-board { min-width: 900px; display: grid; grid-template-columns: repeat(5, minmax(140px, 1fr)); gap: 7px; }
@@ -533,6 +538,7 @@ button, input { font: inherit; }
 .final-stats strong, .final-stats span { display: block; }
 .final-stats strong { font-size: 28px; color: var(--ocean); }
 .final-stats span { margin-top: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+.solo-xp-award { max-width: 760px; margin: 18px 0 0; color: var(--ocean); font-weight: 800; text-align: center; }
 .final-actions { display: flex; gap: 10px; margin-top: 24px; }
 .final-actions .start-button { margin: 0; }
 .final-actions .secondary-button { padding: 16px 22px; border: 1px solid var(--ocean); background: transparent; color: var(--ocean); font-weight: 900; }
