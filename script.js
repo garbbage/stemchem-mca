@@ -408,13 +408,15 @@ function showSignedOut() {
     }
     authScreen.hidden = false;
     appShell.hidden = true;
-    document.getElementById("adminNavLink").hidden = true;
-    document.getElementById("mobileAdminMenuLink").hidden = true;
-    document.getElementById("noticeBoardNavLink").hidden = true;
-    document.getElementById("mobileNoticeBoardMenuLink").hidden = true;
-    document.getElementById("noticeAdminTools").hidden = true;
-    document.getElementById("noticesList").replaceChildren();
-    document.getElementById("noticeBoardFeedback").textContent = "";
+    ["adminNavLink", "mobileAdminMenuLink", "noticeBoardNavLink",
+        "mobileNoticeBoardMenuLink", "noticeAdminTools"].forEach((id) => {
+        const element = document.getElementById(id);
+        if (element) element.hidden = true;
+    });
+    const noticesList = document.getElementById("noticesList");
+    if (noticesList) noticesList.replaceChildren();
+    const noticeBoardFeedback = document.getElementById("noticeBoardFeedback");
+    if (noticeBoardFeedback) noticeBoardFeedback.textContent = "";
     noticeBoardItems = [];
     resetNoticeForm();
     closeMobileMoreMenu();
@@ -1056,26 +1058,17 @@ document.getElementById("startTopicChallenge").addEventListener("click", () => {
 
 document.getElementById("wordSprintButton").addEventListener("click", () => startQuiz(null, false));
 document.getElementById("flashcardGameButton").addEventListener("click", () => openFlashcards("All units"));
-document.getElementById("homeWordSprintButton").addEventListener("click", () => startQuiz(null, false));
-document.getElementById("homeDictionaryButton").addEventListener("click", () => navigateToPage("dictionary"));
-document.getElementById("homeViewGamesButton").addEventListener("click", () => navigateToPage("games"));
-document.getElementById("homeOpenPathButton").addEventListener("click", () => navigateToPage("lessons"));
-document.getElementById("homeNextTermButton").addEventListener("click", () => {
-    homeSpotlightIndex += 1;
-    renderHomeSpotlight();
-});
-document.getElementById("homeFlashcardsButton").addEventListener("click", () => {
-    openFlashcards(homeSpotlightTopic || "Measurements");
-});
-document.getElementById("toggleAuthPassword").addEventListener("click", (event) => {
-    const button = event.currentTarget;
-    const showing = authPasswordInput.type === "text";
-    authPasswordInput.type = showing ? "password" : "text";
-    button.textContent = showing ? "Show" : "Hide";
-    button.setAttribute("aria-pressed", String(!showing));
-    button.setAttribute("aria-label", showing ? "Show password" : "Hide password");
-    authPasswordInput.focus();
-});
+const toggleAuthPassword = document.getElementById("toggleAuthPassword");
+if (toggleAuthPassword) {
+    toggleAuthPassword.addEventListener("click", () => {
+        const showing = authPasswordInput.type === "text";
+        authPasswordInput.type = showing ? "password" : "text";
+        toggleAuthPassword.textContent = showing ? "Show" : "Hide";
+        toggleAuthPassword.setAttribute("aria-pressed", String(!showing));
+        toggleAuthPassword.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+        authPasswordInput.focus();
+    });
+}
 document.getElementById("profileButton").addEventListener("click", () => navigateToPage("profile"));
 document.getElementById("topProfileButton").addEventListener("click", () => navigateToPage("profile"));
 document.getElementById("dictionarySearch").addEventListener("input", (event) => {
@@ -1127,7 +1120,8 @@ document.getElementById("continueButton").addEventListener("click", () => {
 });
 
 ["logoutButton", "mobileLogoutButton", "profileLogoutButton"].forEach((id) => {
-    document.getElementById(id).addEventListener("click", logOut);
+    const button = document.getElementById(id);
+    if (button) button.addEventListener("click", logOut);
 });
 
 const mobileMoreButton = document.getElementById("mobileMoreButton");
@@ -1926,7 +1920,8 @@ function renderAdminRoster(students) {
     });
 }
 
-document.getElementById("noticeForm").addEventListener("submit", async (event) => {
+const noticeForm = document.getElementById("noticeForm");
+if (noticeForm) noticeForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const feedback = document.getElementById("noticeBoardFeedback");
     const submit = document.getElementById("saveNoticeButton");
@@ -1964,12 +1959,14 @@ document.getElementById("noticeForm").addEventListener("submit", async (event) =
     }
 });
 
-document.getElementById("cancelNoticeEditButton").addEventListener("click", () => {
+const cancelNoticeEditButton = document.getElementById("cancelNoticeEditButton");
+if (cancelNoticeEditButton) cancelNoticeEditButton.addEventListener("click", () => {
     resetNoticeForm();
     document.getElementById("noticeBoardFeedback").textContent = "";
 });
 
-document.getElementById("noticesList").addEventListener("click", async (event) => {
+const noticesListElement = document.getElementById("noticesList");
+if (noticesListElement) noticesListElement.addEventListener("click", async (event) => {
     const button = event.target.closest("button[data-notice-action]");
     if (!button) return;
     const notice = noticeBoardItems.find((item) => item.id === button.dataset.noticeId);
@@ -2172,9 +2169,12 @@ async function handleAuthenticated(profile, progress) {
     appShell.hidden = false;
     document.getElementById("adminNavLink").hidden = profile.role !== "admin";
     document.getElementById("mobileAdminMenuLink").hidden = profile.role !== "admin";
-    document.getElementById("mobileNoticeBoardMenuLink").hidden = false;
-    document.getElementById("noticeBoardNavLink").hidden = false;
-    document.getElementById("noticeAdminTools").hidden = profile.role !== "admin";
+    const mobileNoticeBoardMenuLink = document.getElementById("mobileNoticeBoardMenuLink");
+    if (mobileNoticeBoardMenuLink) mobileNoticeBoardMenuLink.hidden = false;
+    const noticeBoardNavLink = document.getElementById("noticeBoardNavLink");
+    if (noticeBoardNavLink) noticeBoardNavLink.hidden = false;
+    const noticeAdminTools = document.getElementById("noticeAdminTools");
+    if (noticeAdminTools) noticeAdminTools.hidden = profile.role !== "admin";
     const roleBadge = document.getElementById("profileRoleBadge");
     if (roleBadge) {
         roleBadge.textContent = profile.role === "admin" ? "Researcher / Admin" : "Student";
