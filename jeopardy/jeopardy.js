@@ -812,7 +812,7 @@
 
     function formatAward(award) {
         if (!award) return "XP award unavailable";
-        return `Base ${award.baseXp} × ${award.matchMultiplier} match × ${award.lessonMultiplier} lesson = ${award.awardedXp} XP`;
+        return `You earned ${award.awardedXp} XP, including match and lesson bonuses.`;
     }
 
     async function beginMatchmaking() {
@@ -971,7 +971,7 @@
     });
 
     function formatSoloAward(award) {
-        return `Base ${award.baseXp} × ${Number(award.soloMultiplier).toFixed(1)} solo × ${award.lessonMultiplier} lesson × ${award.repeatMultiplier} repeat = ${award.awardedXp} XP earned`;
+        return `You earned ${award.awardedXp} XP, including lesson and repeat-play bonuses.`;
     }
 
     async function finishGame(title = "Final score") {
