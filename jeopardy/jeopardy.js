@@ -971,7 +971,7 @@
     });
 
     function formatSoloAward(award) {
-        return `Base ${award.baseXp} × 2.5 solo × ${award.lessonMultiplier} lesson × ${award.repeatMultiplier} repeat = ${award.awardedXp} XP earned`;
+        return `Base ${award.baseXp} × ${Number(award.soloMultiplier).toFixed(1)} solo × ${award.lessonMultiplier} lesson × ${award.repeatMultiplier} repeat = ${award.awardedXp} XP earned`;
     }
 
     async function finishGame(title = "Final score") {
