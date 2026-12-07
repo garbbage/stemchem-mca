@@ -669,6 +669,10 @@
         return callFunction("jeopardy-pvp", { action, ...payload });
     }
 
+    async function jeopardySoloAction(action, payload = {}) {
+        return callFunction("jeopardy-pvp", { action: `solo_${action}`, ...payload });
+    }
+
     async function subscribeJeopardyMatch(matchId, callback, errorCallback = () => {}) {
         const db = ensureConfigured();
         if (jeopardyMatchChannel) {
@@ -780,6 +784,7 @@
         setProfileAvatar,
         uploadProfileAvatar,
         jeopardyPvpAction,
+        jeopardySoloAction,
         subscribeJeopardyMatch,
         subscribeLeaderboard,
         isConfigured: () => configured

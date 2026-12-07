@@ -523,8 +523,9 @@ function shuffle(items) {
 }
 
 function updateXpDisplay() {
+    const xpPerLevel = 200;
     document.getElementById("xpCount").textContent = String(totalXp);
-    const level = Math.floor(totalXp / 100) + 1;
+    const level = Math.floor(totalXp / xpPerLevel) + 1;
     const displayedLevel = Math.min(30, level);
     document.getElementById("playerLevel").textContent = String(displayedLevel);
     document.getElementById("heroLevel").textContent = String(displayedLevel);
@@ -536,9 +537,9 @@ function updateXpDisplay() {
             levelProgressText.textContent = "Max level reached";
             levelProgressBar.style.width = "100%";
         } else {
-            const xpIntoLevel = totalXp % 100;
-            levelProgressText.textContent = `${xpIntoLevel} / 100 XP to Level ${displayedLevel + 1}`;
-            levelProgressBar.style.width = `${xpIntoLevel}%`;
+            const xpIntoLevel = totalXp % xpPerLevel;
+            levelProgressText.textContent = `${xpIntoLevel} / ${xpPerLevel} XP to Level ${displayedLevel + 1}`;
+            levelProgressBar.style.width = `${(xpIntoLevel / xpPerLevel) * 100}%`;
         }
     }
     document.getElementById("profileXp").textContent = `${totalXp.toLocaleString("en-US")} XP`;
