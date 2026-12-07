@@ -952,7 +952,7 @@ async function chooseAnswer(button, question) {
             window.ChemAudio.play("correctAnswer");
             quizState.correct += 1;
             quizFeedback.textContent = result.complete
-                ? `Correct! This round earned ${result.awardedXp} XP at ${Number(result.multiplier).toFixed(1)}×.`
+                ? `Correct! This round earned ${result.awardedXp} XP, including your lesson boost.`
                 : "Correct! Finish the round to receive your game reward.";
         } else {
             window.ChemAudio.play("wrongAnswer");
@@ -975,7 +975,6 @@ async function chooseAnswer(button, question) {
         quizState.serverPassed = result.passed;
         quizState.serverComplete = result.complete;
         quizState.awardedXp = result.awardedXp;
-        quizState.multiplier = Number(result.multiplier) || gameXpMultiplier;
     } catch (error) {
         quizFeedback.textContent = `${error.message} Your answer was not confirmed; try submitting it again.`;
         answerContainer.querySelectorAll(".answer-option").forEach((option) => {
@@ -990,7 +989,7 @@ function finishQuiz() {
     const passed = quizState.serverPassed;
     const complete = quizState.serverComplete;
     const rewardMessage = quizState.awardedXp > 0
-        ? `You earned ${quizState.awardedXp} XP at ${quizState.multiplier.toFixed(1)}×.`
+        ? `You earned ${quizState.awardedXp} XP, including your lesson boost.`
         : "This score earned no XP. Rewards depend on performance.";
     document.getElementById("challengePrompt").textContent = complete
         ? `Round complete! You got ${quizState.correct} of ${quizState.questions.length} correct.`
