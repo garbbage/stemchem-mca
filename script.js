@@ -1162,7 +1162,7 @@ async function logOut() {
         document.getElementById("logoutButton"),
         document.getElementById("mobileLogoutButton"),
         document.getElementById("profileLogoutButton")
-    ];
+    ].filter((button) => button !== null);
     closeMobileMoreMenu();
     buttons.forEach((button) => {
         button.disabled = true;
