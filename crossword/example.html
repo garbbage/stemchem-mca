@@ -710,15 +710,13 @@ function showCrosswordResults(result, rewarded){
 
     var results = document.getElementById("crosswordResults");
     var review = document.getElementById("crosswordReview");
-    var multiplier = Number(result.multiplier || 1).toFixed(1);
-    var crosswordMultiplier = Number(result.crosswordMultiplier || 1).toFixed(1);
     var xp = Number(result.awardedXp) || 0;
     document.getElementById("resultSummary").textContent =
         (rewarded ? "Server verified " : "You solved ") +
         result.score + " of " + result.total + " words." +
         (rewarded
             ? (xp > 0
-                ? " You earned +" + xp + " XP at " + multiplier + "× lesson × " + crosswordMultiplier + "× crossword."
+                ? " You earned +" + xp + " XP, including your lesson and crossword bonuses."
                 : " This result earned 0 XP; check your answers or try a different game.")
             : " This local practice result was not saved for XP.");
     review.replaceChildren();
