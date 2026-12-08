@@ -508,3 +508,87 @@ p {
         flex-direction: column;
     }
 }
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --ink: #e8f0ed;
+    --muted: #a6b8b2;
+    --purple: #a99aff;
+    --line: #2b403d;
+}
+
+:root[data-theme="dark"] body {
+    background:
+        radial-gradient(circle at 8% 10%, rgba(114, 91, 237, 0.12), transparent 25rem),
+        radial-gradient(circle at 95% 85%, rgba(44, 197, 177, 0.09), transparent 27rem),
+        #111d1d;
+}
+
+:root[data-theme="dark"] .quiz-card,
+:root[data-theme="dark"] .results-card,
+:root[data-theme="dark"] .review-card,
+:root[data-theme="dark"] .loading-card,
+:root[data-theme="dark"] .error-card {
+    border-color: var(--line);
+    background: #192827;
+}
+
+:root[data-theme="dark"] .back-link,
+:root[data-theme="dark"] .question,
+:root[data-theme="dark"] .quiz-heading h1,
+:root[data-theme="dark"] .results-card h1,
+:root[data-theme="dark"] .loading-card h1,
+:root[data-theme="dark"] .error-card h1,
+:root[data-theme="dark"] .score-row strong {
+    color: var(--ink);
+}
+
+:root[data-theme="dark"] .question-count,
+:root[data-theme="dark"] .section-result {
+    background: #302d49;
+    color: #d3cbff;
+}
+
+:root[data-theme="dark"] .answer:nth-child(4n + 1) { background: #302d49; }
+:root[data-theme="dark"] .answer:nth-child(4n + 2) { background: #203d3a; }
+:root[data-theme="dark"] .answer:nth-child(4n + 3) { background: #49362d; }
+:root[data-theme="dark"] .answer:nth-child(4n) { background: #29394e; }
+
+:root[data-theme="dark"] .answer {
+    color: var(--ink);
+}
+
+:root[data-theme="dark"] .answer-letter {
+    background: rgba(12, 19, 20, 0.5);
+    color: #d3cbff;
+}
+
+:root[data-theme="dark"] .answer.is-correct,
+:root[data-theme="dark"] .feedback.correct {
+    border-color: #4c9474;
+    background: #203a30;
+    color: #a8dfbf;
+}
+
+:root[data-theme="dark"] .answer.is-incorrect,
+:root[data-theme="dark"] .feedback.incorrect,
+:root[data-theme="dark"] .feedback.error {
+    border-color: #a76157;
+    background: #3a2826;
+    color: #f0b2a7;
+}
+
+:root[data-theme="dark"] .restart-button {
+    border-color: var(--line);
+    background: #213331;
+    color: var(--ink);
+}
+
+:root[data-theme="dark"] .section-result strong {
+    color: #d3cbff;
+}
+
+:root[data-theme="dark"] .review-list li {
+    background: #213331;
+    color: var(--ink);
+}
