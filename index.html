@@ -231,6 +231,9 @@
                         <button class="practice-card puzzle-card" id="wordSprintButton" type="button">
                             <span class="practice-icon" aria-hidden="true">⚡</span><span><strong>Word bank sprint</strong><small>Race through 5 chemistry clues</small></span><span class="card-arrow">→</span>
                         </button>
+                        <button class="practice-card specialized-card" id="specializedQuizButton" type="button">
+                            <span class="practice-icon" aria-hidden="true">🧪</span><span><strong>Specialized Quiz</strong><small>30 advanced chemistry questions</small></span><span class="card-arrow">→</span>
+                        </button>
                         <button class="practice-card flash-card" id="flashcardGameButton" type="button">
                             <span class="practice-icon" aria-hidden="true">🗂️</span><span><strong>Flashcard shuffle</strong><small>Flip through terms from every unit</small></span><span class="card-arrow">→</span>
                         </button>
@@ -398,6 +401,15 @@
             <button class="primary-button dialog-continue" id="startTopicChallenge" type="button">Start unit challenge <span aria-hidden="true">→</span></button>
         </div>
         <div class="challenge-panel" id="challengePanel" hidden>
+            <div class="quiz-progress" aria-label="Quiz progress">
+                <div class="quiz-progress-copy">
+                    <span id="quizProgressLabel">QUESTION 1 OF 30</span>
+                    <strong id="quizScoreLabel">0 correct</strong>
+                </div>
+                <div class="quiz-progress-track" id="quizProgressTrack" role="progressbar" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0">
+                    <span id="quizProgressBar"></span>
+                </div>
+            </div>
             <p class="dialog-question" id="challengePrompt"></p>
             <div class="answer-list" id="challengeAnswers"></div>
             <p class="answer-feedback" id="quizFeedback" aria-live="polite"></p>

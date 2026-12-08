@@ -47,11 +47,16 @@
         }
     });
 
-    systemPreference.addEventListener("change", () => {
+    const onSystemPreferenceChange = () => {
         if (preference === "system") {
             applyTheme();
         }
-    });
+    };
+    if (typeof systemPreference.addEventListener === "function") {
+        systemPreference.addEventListener("change", onSystemPreferenceChange);
+    } else if (typeof systemPreference.addListener === "function") {
+        systemPreference.addListener(onSystemPreferenceChange);
+    }
 
     applyTheme();
     document.addEventListener("DOMContentLoaded", applyTheme);
