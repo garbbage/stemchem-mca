@@ -9,6 +9,15 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; min-height: 100vh; color: var(--ink); background: #dcebea; font-family: Inter, "Segoe UI", Arial, sans-serif; }
+
+:root[data-theme="dark"] {
+    --ocean: #65b6bf;
+    --deep: #b7dcdb;
+    --ink: #e8f0ed;
+    --cream: #1a2929;
+    --gold: #e2b368;
+    --mint: #53a99d;
+}
 button, input { font: inherit; }
 .game-shell { min-height: 100vh; background: radial-gradient(circle at 80% 12%, rgba(134,201,189,.35), transparent 24%), linear-gradient(135deg, #eef6f4 0%, #dcebea 100%); }
 .game-header { height: 78px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 32px; border-bottom: 1px solid rgba(18,56,73,.12); background: rgba(250,252,250,.9); }
@@ -627,4 +636,49 @@ button, input { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
     .screen-arrive, .question-stage, .search-orbit span, .searching .search-orbit { animation: none !important; }
     .clue-cell { transition: none; }
+}
+
+:root[data-theme="dark"] body {
+    color: var(--ink);
+    background: #111d1d;
+}
+
+:root[data-theme="dark"] .game-shell {
+    background: radial-gradient(circle at 80% 12%, rgba(83,169,157,.12), transparent 24%), linear-gradient(135deg, #111d1d 0%, #172725 100%);
+}
+
+:root[data-theme="dark"] .game-header,
+:root[data-theme="dark"] .tv-marquee-card,
+:root[data-theme="dark"] .matchmaking-panel,
+:root[data-theme="dark"] .pvp-results article,
+:root[data-theme="dark"] .versus-display > div,
+:root[data-theme="dark"] .settings-dialog {
+    background: #192827;
+    color: var(--ink);
+}
+
+:root[data-theme="dark"] .icon-button,
+:root[data-theme="dark"] .dialog-close,
+:root[data-theme="dark"] .continue-button {
+    background: #213331;
+    color: var(--ink);
+}
+
+:root[data-theme="dark"] .tv-broadcast-bar,
+:root[data-theme="dark"] .podium-station,
+:root[data-theme="dark"] .board-toolbar,
+:root[data-theme="dark"] .matchmaking-panel,
+:root[data-theme="dark"] .pvp-results article,
+:root[data-theme="dark"] .settings-dialog,
+:root[data-theme="dark"] .setting-row {
+    border-color: #2b403d;
+}
+
+:root[data-theme="dark"] .settings-dialog .dialog-close {
+    background: #213331;
+}
+
+:root[data-theme="dark"] .setting-row small,
+:root[data-theme="dark"] .xp-policy-note {
+    color: #a6b8b2;
 }
