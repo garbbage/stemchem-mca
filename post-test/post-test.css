@@ -194,8 +194,8 @@ p {
 
 .answers {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    grid-template-columns: 1fr;
+    gap: 9px;
 }
 
 .answer {
@@ -479,11 +479,6 @@ p {
     .quiz-header {
         align-items: flex-start;
         flex-direction: column-reverse;
-        gap: 9px;
-    }
-
-    .answers {
-        grid-template-columns: 1fr;
         gap: 9px;
     }
 
