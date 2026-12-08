@@ -881,7 +881,6 @@ function startQuiz(topic, completesUnit = false) {
             correct: 0,
             topic,
             completesUnit,
-            specialized: false,
             serverPassed: false,
             serverComplete: false
         };
@@ -904,65 +903,23 @@ function startQuiz(topic, completesUnit = false) {
     });
 }
 
-function startSpecializedQuiz() {
-    window.chemSecureApp.startSpecializedQuiz().then((result) => {
-        quizState = {
-            sessionId: result.sessionId,
-            questions: result.questions,
-            index: 0,
-            correct: 0,
-            topic: null,
-            completesUnit: false,
-            specialized: true,
-            serverPassed: false,
-            serverComplete: false,
-            awardedXp: 0
-        };
-        document.getElementById("dialogEyebrow").textContent = "GAMES LAB · SPECIALIZED QUIZ";
-        document.getElementById("dialogTitle").textContent = "Specialized Quiz";
-        const continueButton = document.getElementById("quizContinueButton");
-        continueButton.dataset.finished = "false";
-        continueButton.innerHTML = 'Continue <span aria-hidden="true">→</span>';
-        continueButton.hidden = true;
-        document.getElementById("flashcardPanel").hidden = true;
-        document.getElementById("challengePanel").hidden = false;
-        renderQuestion();
-        if (!lessonDialog.open) {
-            lessonDialog.showModal();
-        }
-    }).catch((error) => {
-        showToast(error.message);
-    });
-}
-
 function renderQuestion() {
     const question = quizState.questions[quizState.index];
     const answerContainer = document.getElementById("challengeAnswers");
-    document.getElementById("quizProgressLabel").textContent =
-        `QUESTION ${quizState.index + 1} OF ${quizState.questions.length}`;
-    document.getElementById("quizScoreLabel").textContent = `${quizState.correct} correct`;
-    const progressTrack = document.getElementById("quizProgressTrack");
-    progressTrack.setAttribute("aria-valuemax", String(quizState.questions.length));
-    progressTrack.setAttribute("aria-valuenow", String(quizState.index));
-    document.getElementById("quizProgressBar").style.width =
-        `${(quizState.index / quizState.questions.length) * 100}%`;
-    document.getElementById("challengePrompt").textContent = quizState.specialized
-        ? question.prompt
-        : `Choose the term that matches this clue: ${question.clue}`;
+    document.getElementById("challengePrompt").textContent = `Choose the term that matches this clue: ${question.clue}`;
     document.getElementById("quizFeedback").textContent = "";
     document.getElementById("quizContinueButton").hidden = true;
     answerContainer.replaceChildren();
-    const options = quizState.specialized ? question.options : question.choices;
-    options.forEach((option, index) => {
+    question.choices.forEach((word, index) => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "answer-option";
-        button.dataset.answer = quizState.specialized ? String(index) : option;
+        button.dataset.answer = word;
         const letter = document.createElement("span");
         letter.className = "quiz-option-letter";
         letter.textContent = String.fromCharCode(65 + index);
         const answer = document.createElement("span");
-        answer.textContent = quizState.specialized ? option : formatWord(option);
+        answer.textContent = formatWord(word);
         button.append(letter, answer);
         answerContainer.append(button);
         button.addEventListener("click", () => chooseAnswer(button, question));
@@ -978,17 +935,11 @@ async function chooseAnswer(button, question) {
     const quizFeedback = document.getElementById("quizFeedback");
     quizFeedback.textContent = "Checking your answer…";
     try {
-        const result = quizState.specialized
-            ? await window.chemSecureApp.submitSpecializedAnswer(
-                quizState.sessionId,
-                question.id,
-                Number(button.dataset.answer)
-            )
-            : await window.chemSecureApp.submitAnswer(
-                quizState.sessionId,
-                question.id,
-                button.dataset.answer
-            );
+        const result = await window.chemSecureApp.submitAnswer(
+            quizState.sessionId,
+            question.id,
+            button.dataset.answer
+        );
         if (result.correct) {
             window.ChemAudio.play("correctAnswer");
             quizState.correct += 1;
@@ -998,24 +949,13 @@ async function chooseAnswer(button, question) {
         } else {
             window.ChemAudio.play("wrongAnswer");
             button.classList.add("incorrect");
-            quizFeedback.textContent = quizState.specialized
-                ? `Not quite — ${result.correctAnswer}.${result.explanation ? ` ${result.explanation}` : ""}`
-                : `Not quite — the answer is ${formatWord(result.correctAnswer)}.`;
+            quizFeedback.textContent = `Not quite — the answer is ${formatWord(result.correctAnswer)}.`;
         }
         answerContainer.querySelectorAll(".answer-option").forEach((option) => {
-            const matchesSpecializedAnswer = quizState.specialized
-                && Number(option.dataset.answer) === result.correctAnswerIndex;
-            const matchesWordAnswer = !quizState.specialized
-                && option.dataset.answer.toLowerCase() === String(result.correctAnswer).toLowerCase();
-            if (matchesSpecializedAnswer || matchesWordAnswer) {
+            if (option.dataset.answer.toLowerCase() === String(result.correctAnswer).toLowerCase()) {
                 option.classList.add("correct");
             }
         });
-        document.getElementById("quizScoreLabel").textContent = `${quizState.correct} correct`;
-        const progressTrack = document.getElementById("quizProgressTrack");
-        progressTrack.setAttribute("aria-valuenow", String(quizState.index + 1));
-        document.getElementById("quizProgressBar").style.width =
-            `${((quizState.index + 1) / quizState.questions.length) * 100}%`;
         if (result.complete) {
             updateProgress(result.progress);
         }
@@ -1103,7 +1043,6 @@ document.getElementById("startTopicChallenge").addEventListener("click", () => {
 });
 
 document.getElementById("wordSprintButton").addEventListener("click", () => startQuiz(null, false));
-document.getElementById("specializedQuizButton").addEventListener("click", startSpecializedQuiz);
 document.getElementById("flashcardGameButton").addEventListener("click", () => openFlashcards("All units"));
 const toggleAuthPassword = document.getElementById("toggleAuthPassword");
 if (toggleAuthPassword) {
